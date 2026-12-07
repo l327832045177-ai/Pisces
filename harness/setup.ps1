@@ -1,4 +1,10 @@
 # Called with the repository as the working directory. State is private to this checkout.
+function Get-PiscesFileFingerprint([string]$Path) {
+    $fingerprint = & git hash-object --no-filters -- $Path
+    if ($LASTEXITCODE -ne 0) { throw "Cannot fingerprint $Path" }
+    return $fingerprint
+}
+
 function Initialize-PiscesRuntime([string]$Root, [bool]$Desktop, [bool]$ConfigOnly) {
     $state = Join-Path $Root 'apps\desktop\.desktop-dev\setup'
     [IO.Directory]::CreateDirectory($state) | Out-Null
@@ -18,7 +24,7 @@ function Initialize-PiscesRuntime([string]$Root, [bool]$Desktop, [bool]$ConfigOn
         $stamp = Join-Path $state 'build.txt'
         $revision = (& git -C $Root rev-parse HEAD)
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the Pisces checkout.' }
-        $lockHash = (Get-FileHash -LiteralPath (Join-Path $Root 'pnpm-lock.yaml')).Hash
+        $lockHash = Get-PiscesFileFingerprint (Join-Path $Root 'pnpm-lock.yaml')
         $version = "$revision $lockHash"
         if (-not (Test-Path $stamp) -or [IO.File]::ReadAllText($stamp) -ne $version -or
             -not (Test-Path 'apps\cli\lib\bin.js') -or -not (Test-Path 'apps\desktop\lib\main.js') -or
@@ -43,7 +49,7 @@ function Initialize-PiscesRuntime([string]$Root, [bool]$Desktop, [bool]$ConfigOn
         $runtime = Join-Path $Root 'apps\desktop\.desktop-build\targets\win-x64\runtime\primary-runtime'
         $base = Join-Path $runtime 'dependencies\python\python.exe'
         $runtimeStamp = Join-Path $state 'runtime.txt'
-        $runtimeHash = (Get-FileHash 'scripts\primary-runtime\lock.json').Hash
+        $runtimeHash = Get-PiscesFileFingerprint 'scripts\primary-runtime\lock.json'
         if (-not (Test-Path $base) -or -not (Test-Path (Join-Path $runtime 'runtime.json')) -or
             -not (Test-Path $runtimeStamp) -or [IO.File]::ReadAllText($runtimeStamp) -ne $runtimeHash) {
             & pnpm.cmd --filter @deepseek-ai/dsh-desktop run prepare:primary-runtime
@@ -54,7 +60,7 @@ function Initialize-PiscesRuntime([string]$Root, [bool]$Desktop, [bool]$ConfigOn
         $python = Join-Path $venv 'Scripts\python.exe'
         $requirements = Join-Path $Root 'ecoagent\requirements.txt'
         $depsStamp = Join-Path $venv 'pisces-requirements.txt'
-        $depsHash = "$runtimeHash $((Get-FileHash $requirements).Hash) $base"
+        $depsHash = "$runtimeHash $(Get-PiscesFileFingerprint $requirements) $base"
         if (-not (Test-Path $python) -or -not (Test-Path $depsStamp) -or [IO.File]::ReadAllText($depsStamp) -ne $depsHash) {
             & $base -I -m venv $venv
             if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the ecology Python environment.' }
