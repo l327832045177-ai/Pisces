@@ -124,4 +124,18 @@ describe('desktop welcome Web operations', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal)
     expect(JSON.parse(init!.body as string)).toMatchObject({ payload: { args: { event } } })
   })
+
+  it('names the failed endpoint and safe protocol code without leaking remote credential diagnostics', async () => {
+    const host = transport()
+    const send: NonNullable<Parameters<typeof connectDesktopWelcome>[2]> = async (input, init) => {
+      if (!input.endsWith('/api/credentials/describe')) return host.send(input, init)
+      const { rpcId } = JSON.parse(init!.body as string)
+      return Response.json({ type: 'server-response', rpcId, result: { ok: false, error: {
+        code: 'gateway/internal', message: 'private credential sk-must-not-leak', details: { secret: 'private' },
+      } } })
+    }
+    await expect(connectDesktopWelcome(url, cookie, send).read()).rejects.toThrow(
+      /^desktop welcome: Web RPC failed \(credentials\/describe, gateway\/internal\)$/,
+    )
+  })
 })

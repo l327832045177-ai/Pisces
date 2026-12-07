@@ -120,6 +120,11 @@
     - id: deepseek-account
       name: '@deepseek-ai/dsh-deepseek-account'
       config:
+        platformOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'https://platform.deepseek.com'"
+        harnessOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'https://harness.deepseek.com'"
+        inferenceOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'https://api.deepseek.com'"
+        allowLoopbackHttp: !!js "Boolean(process.env.PISCES_AUTH_ORIGIN)"
+        rewriteBrowserOrigin: !!js "Boolean(process.env.PISCES_AUTH_ORIGIN)"
         desktopPlatform: !!js "ctx.get('profileContext')?.name === 'desktop' && ['darwin', 'win32'].includes(process.platform) ? process.platform : null"
 
     # DeepSeek model routes and web providers ask this service for the API key or the account sign-in of each request.

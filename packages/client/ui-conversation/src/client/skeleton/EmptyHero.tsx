@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import {
-  IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
+  PiscesMarkShape, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { ConversationContentProps } from '../contract/slots.ts'
@@ -74,28 +74,20 @@ export interface HeroShellProps {
 }
 
 /**
- * The hero fish (34px wide), static at rest. Hovering swims the whale in
- * place: a gentle head-up sway (CSS, on the hitbox hover) while the body
- * itself morphs — SMIL interpolates `d` through the tail-up and tail-down
- * targets on the same 1.6s period, so the tail wags and the fin flutters in
- * real curve deformation. Decorative — hidden from the accessibility tree;
- * reduced motion keeps the static filled logo on hover (sampled at
- * mouseenter; a mid-hover preference change takes effect on the next enter).
+ * Decorative double-fish mark with a gentle rotation on hover.
  * @param props.hovering - driven by the hitbox parent's pointer state.
  * @returns the fish svg element.
  */
 function HeroFish({ hovering }: { hovering: boolean }) {
   return (
-    <svg className={css.fish} width={34} height={34} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={3}>
-        <path d="M 3 20 L 37 20" />
-        <path d="M 13 5 A 7.4 7.4 0 0 0 13 24" />
-        <path d="M 27 16 A 7.4 7.4 0 0 1 27 35" />
+    <svg className={css.fish} width={34} height={34} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <g fill="currentColor">
+        <PiscesMarkShape />
         {hovering && (
           <animateTransform
             attributeName="transform"
             type="rotate"
-            values="0 20 20; 9 20 20; -7 20 20; 0 20 20"
+            values="0 32 32; 9 32 32; -7 32 32; 0 32 32"
             keyTimes="0;0.35;0.7;1"
             dur="1.6s"
             repeatCount="indefinite"

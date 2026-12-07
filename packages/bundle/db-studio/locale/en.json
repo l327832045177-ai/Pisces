@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Database studio",
+    "description": "Browse PostgreSQL, MySQL, DM, KingbaseES, and Excel/CSV data from its own sidebar panel: a connection tree, SQL tabs with a result grid and column/index structure, and an assistant that writes SQL from the open table's fields and comments — type @ to pick tables. Query-only by design: anything but a SELECT is refused and each statement runs inside a read-only transaction, so it can look and query but never write."
+  }
+}

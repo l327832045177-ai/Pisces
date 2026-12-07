@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url'
 import {
   app,
   BrowserWindow,
-  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -28,6 +27,7 @@ import {
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
 import { DesktopProjectManager } from './project-manager.ts'
+import { createSignInWindow } from './sign-in-window.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
 import { installDesktopFileDrag } from './file-drag.ts'
@@ -71,6 +71,7 @@ import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+import { resolvePiscesAuthOrigin } from './pisces-auth-config.ts'
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
@@ -244,6 +245,7 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
  * @returns the sidebar fill hex for the effective application color scheme.
  */
 function chromeFallbackFill(): string {
+  if (process.platform === 'win32') return nativeTheme.shouldUseDarkColors ? '#123140' : '#f1f7f9'
   return nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb'
 }
 
@@ -386,6 +388,14 @@ async function main(): Promise<void> {
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
+  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+    : join(process.resourcesPath, 'icon.png')
+  if (process.platform === 'win32' || process.platform === 'linux') {
+    const icon = nativeImage.createFromPath(applicationIconPath)
+    app.on('browser-window-created', (_event, window) => { window.setIcon(icon) })
+  } else if (process.platform === 'darwin' && development) {
+    app.dock?.setIcon(applicationIconPath)
+  }
   const primaryRuntime = development
     ? developmentPrimaryRuntime()
     : join(process.resourcesPath, 'runtime', 'primary-runtime')
@@ -502,6 +512,15 @@ async function main(): Promise<void> {
   }
   let stopAccount: (() => void) | undefined
   let openedAttempt: string | undefined
+  let signInWindow: BrowserWindow | undefined
+  const dismissSignIn = (restoreWelcome = false): void => {
+    const dialog = signInWindow
+    signInWindow = undefined
+    if (dialog && !dialog.isDestroyed()) {
+      dialog.destroy()
+      if (restoreWelcome && welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.show()
+    }
+  }
   let returnedAttempt: string | undefined
   let pendingWelcomeNotice: WelcomeNotice | undefined
   let previousAccountStatus: string | undefined
@@ -531,10 +550,11 @@ async function main(): Promise<void> {
   const platformView = new DesktopPlatformView(join(app.getAppPath(), 'lib', 'preload-platform-account.cjs'),
     () => locale.id === 'zh-CN' ? 'zh_CN' : 'en_US', process.platform === 'win32' ? 'win32' : 'darwin',
     owner => isMandatory() || updateOverlays.input(owner).blocked)
+  const piscesAuthOrigin = resolvePiscesAuthOrigin(app.getAppPath())
   const backend = new DesktopBackendController((onFailure) => {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
-      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
+      hostInspectPort, { ...hostEnvironment, PISCES_AUTH_ORIGIN: piscesAuthOrigin, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
@@ -561,19 +581,49 @@ async function main(): Promise<void> {
           if (quitting) return
           if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
           const attempt = state.attempt
-          if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
+          const completedInWelcome = attempt?.phase === 'succeeded' && welcomeWindow !== undefined && signInWindow?.isFocused() === true
+          // Keep the callback document alive while the Host exchanges and stores the credential.
+          if (!attempt || attempt.id !== openedAttempt || !['waiting-browser', 'exchanging', 'committing'].includes(attempt.phase)) {
+            dismissSignIn(state.status === 'signed-out')
+          }
+          const parent = currentDialogWindow()
+          if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl && openedAttempt !== attempt.id
+            && parent && !parent.isDestroyed()) {
             openedAttempt = attempt.id
-            void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
+            const authorize = new URL(platformLoginUrl(attempt.authorizeUrl))
+            const callback = new URL('/oauth/callback', ready.url)
+            const fromWelcome = parent === welcomeWindow
+            const dialog = createSignInWindow(fromWelcome ? undefined : parent, authorize, callback)
+            signInWindow = dialog
+            if (fromWelcome) {
+              const bounds = parent.getBounds()
+              const { width, height } = dialog.getBounds()
+              dialog.setPosition(Math.round(bounds.x + (bounds.width - width) / 2), Math.round(bounds.y + (bounds.height - height) / 2))
+              dialog.once('show', () => { if (!parent.isDestroyed()) parent.hide() })
+            }
+            dialog.once('closed', () => {
+              if (signInWindow !== dialog) return
+              signInWindow = undefined
+              if (fromWelcome && !quitting && !parent.isDestroyed()) parent.show()
+              if (!quitting) void accountBackend.state().then((state) => {
+                if (state.attempt?.id === attempt.id && state.attempt.phase === 'waiting-browser') return accountBackend.cancel(attempt.id)
+                return undefined
+              }).catch(() => undefined)
+            })
+            void dialog.loadURL(authorize.href).catch(() => {
+              if (signInWindow === dialog) dialog.close()
+            })
           }
           if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
             returnedAttempt = attempt.id
             focusPrimaryWindow()
           }
-          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
+          if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: completedInWelcome }).catch(() => undefined)
           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
             void readWelcomeState().then(async (value) => {
               if (needsWelcome(value) && !quitting) {
                 enteredWorkspace = false
+                mainWindow?.hide()
                 await showWelcome()
                 if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
               }
@@ -588,6 +638,7 @@ async function main(): Promise<void> {
             if (!needsWelcome(value) || quitting) return
             pendingWelcomeNotice = 'session-expired'
             enteredWorkspace = false
+            mainWindow?.hide()
             await showWelcome()
             const state = await accountBackend.state()
             if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
@@ -597,6 +648,8 @@ async function main(): Promise<void> {
       stop: async () => {
         analyticsEnabled = false
         stopAccount?.()
+        dismissSignIn()
+        openedAttempt = undefined
         try { await host.stop(requireCleanStop) }
         catch (error) {
           if (!requireCleanStop || !(error instanceof DesktopHostUncleanExitError)) throw error
@@ -1155,10 +1208,8 @@ async function main(): Promise<void> {
     updates.dispose()
   })
 
-  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
-    : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: 'Pisces',
+    applicationName: 'PISCES',
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
@@ -1393,6 +1444,10 @@ async function main(): Promise<void> {
   let openingWelcome: Promise<void> | undefined
   const showWelcome = (): Promise<void> => {
     if (quitting) return Promise.resolve()
+    if (signInWindow && !signInWindow.isDestroyed()) {
+      signInWindow.focus()
+      return Promise.resolve()
+    }
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
       if (!welcomeWindow.isVisible()) void track('auth_page_view', {})
       welcomeWindow.show()
@@ -1416,21 +1471,18 @@ async function main(): Promise<void> {
           if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
           return welcomeBackend.account.cancel(id)
         },
-        copySignInLink: async (id) => {
-          const state = await welcomeBackend?.account.state()
-          if (state?.attempt?.id !== id || state.attempt.phase !== 'waiting-browser' || state.attempt.authorizeUrl === undefined) {
-            throw new Error('desktop welcome: login link is unavailable')
-          }
-          await clipboard.writeText(platformLoginUrl(state.attempt.authorizeUrl))
-        },
         saveApiKey: async (apiKey) => {
           if (backend.host === undefined || welcomeBackend === undefined) return { ok: false }
           const saved = await welcomeBackend.save(apiKey)
           if (!saved.ok) return saved
-          await enterWorkspace()
+          if (await welcomeBackend.verifySession(locale.id)) await enterWorkspace()
           return { ok: true }
         },
-        skip: enterWorkspace,
+        skip: async () => {
+          if (welcomeBackend !== undefined && await welcomeBackend.verifySession(locale.id)) {
+            await enterWorkspace()
+          }
+        },
       })
       const window = welcomeWindow
       window.once('closed', () => {
@@ -1472,7 +1524,7 @@ async function main(): Promise<void> {
   focusPrimaryWindow = () => {
     if (quitting) return
     if (isMandatory()) { mandatoryUI?.focus(); return }
-    const window = welcomeWindow ?? mainWindow
+    const window = signInWindow ?? welcomeWindow ?? mainWindow
     if (window === undefined || window.isDestroyed()) {
       try { createMainWindow() } catch (error) { reportFatal(error, 'main'); return }
       void (backend.state.phase === 'ready' ? openInitialWindow() : navigateMain(applicationUrl)).catch((error: unknown) => { reportFatal(error, 'main') })

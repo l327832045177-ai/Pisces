@@ -78,19 +78,12 @@ export function apply(ctx: Context): void {
       if (value?.status === 'failed') console.error('[deepseek-account] account read failed', { field })
       if (generation === revision && value !== null) publish({ ...snapshot, details: { ...snapshot.details, [field]: value } })
     }
-    const request = Promise.all([
-      read('profile', async () => {
-        const result = await ctx.remote.account.getProfile(client(ctx.locale.getSnapshot().active))
-        if (!result.ok) throw new Error('account profile failed')
-        if (generation === revision && result.value?.status === 'ready') avatar.setUrl(result.value.value.avatarUrl)
-        return result.value
-      }),
-      read('balance', async () => {
-        const result = await ctx.remote.account.getBalance(client(ctx.locale.getSnapshot().active))
-        if (!result.ok) throw new Error('account balance failed')
-        return result.value
-      }),
-    ]).then(() => undefined)
+    const request = read('profile', async () => {
+      const result = await ctx.remote.account.getProfile(client(ctx.locale.getSnapshot().active))
+      if (!result.ok) throw new Error('account profile failed')
+      if (generation === revision && result.value?.status === 'ready') avatar.setUrl(result.value.value.avatarUrl)
+      return result.value
+    })
     refreshing = request
     void request.finally(() => { if (refreshing === request) refreshing = undefined })
     return request
@@ -179,6 +172,14 @@ export function apply(ctx: Context): void {
       if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
     })
   const operations: AccountSectionInjected = {
+    async loadUsage() {
+      const [history, catalog] = await Promise.all([
+        ctx.remote.session.modelUsage({}), ctx.remote.session.modelCatalog().catch(() => undefined),
+      ])
+      if (!history.ok) throw new Error('Local usage query failed')
+      return { ...history.value, groups: catalog?.ok ? catalog.value.groups : [],
+        catalogIncomplete: !catalog?.ok || catalog.value.failures.length > 0 }
+    },
     avatarFailed: (value) => { avatar.failed(value) },
     subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),
     subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),
@@ -266,6 +267,27 @@ export function apply(ctx: Context): void {
       readOnboardingApiKeyPresence,
       ctx.configForms.describe(),
     )
+    let creditRevision: number | undefined
+    const refreshCredit = async () => {
+      const generation = revision
+      try {
+        const result = await ctx.remote.account.getBalance(client(ctx.locale.getSnapshot().active))
+        if (generation === revision && result.ok && result.value) {
+          publish({ ...snapshot, details: { ...snapshot.details, balance: result.value } })
+        }
+      } catch { /* First-run credit is optional when the provider is unavailable. */ }
+    }
+    const syncCredit = () => {
+      const state = controller.state.getSnapshot()
+      if (!state.visible || state.progress.step !== 'credit' || snapshot.view?.status !== 'credential-stored') {
+        creditRevision = undefined
+        return
+      }
+      if (creditRevision === revision) return
+      creditRevision = revision
+      void refreshCredit()
+    }
+    ctx.effect(() => { const off = controller.state.subscribe(syncCredit); syncCredit(); return off }, 'onboarding: credit step')
     ctx.effect(() => () => { controller.dispose() }, 'account: desktop onboarding lifetime')
     ctx.effect(() => {
       const refreshCredentials = () => { controller.invalidateCredentials() }
@@ -284,7 +306,7 @@ export function apply(ctx: Context): void {
           if (snapshot.desktopOnboardingVisible !== visible) publish({ ...snapshot, desktopOnboardingVisible: visible })
         },
         // Onboarding's recharge return re-reads profile and balance only.
-        ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refresh) },
+        ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshCredit) },
         update: (change: OnboardingChange) => controller.update(change),
         complete: (reason: 'completed' | 'skipped') => controller.complete(reason),
         retry: () => controller.retry(),
@@ -322,7 +344,7 @@ export function apply(ctx: Context): void {
   ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
     let unregister: (() => void) | undefined
     const update = () => {
-      if (snapshot.view?.status === 'credential-stored') {
+      if (snapshot.view !== undefined) {
         unregister ??= ctx.slots.register({
           name: 'settings.section', id: 'account', order: -10, label: () => t('nav'),
           locale: 'settings.account', inject: () => operations,

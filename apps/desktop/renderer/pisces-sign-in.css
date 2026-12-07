@@ -1,0 +1,93 @@
+/* Desktop injects this after the same design-platform.css used by the workspace. */
+html:root { color-scheme: light dark; background: transparent; overflow: clip; }
+* { box-sizing: border-box; }
+html body {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 42px 36px 32px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: var(--pisces-glass);
+  color: var(--dsw-alias-label-primary, #173849);
+  font: 14px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --field-fill: #fcffffa8;
+  --action-fill: #17627e;
+  --action-ink: #fff;
+  --error-ink: #9b383c;
+}
+html body[data-ds-dark-theme] {
+  color: #e6f2f5;
+  --field-fill: #0c2633a8;
+  --action-fill: #a5ddea;
+  --action-ink: #103441;
+  --error-ink: #ffb3a9;
+}
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+  app-region: drag;
+}
+/* A single submerged reef shark, picked out in square cells beside the glass. */
+.card::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+  top: -4px;
+  right: 0;
+  width: 116px;
+  height: 66px;
+  transform: rotate(-16deg);
+  background: repeating-conic-gradient(var(--pisces-editor-hint) 0 25%, transparent 0 100%) 0 0 / 4px 4px;
+  opacity: .48;
+  clip-path: polygon(0 27%, 13% 45%, 25% 44%, 45% 34%, 48% 6%, 59% 30%,
+    76% 30%, 91% 35%, 100% 45%, 96% 50%, 76% 56%, 67% 56%, 53% 85%,
+    56% 58%, 42% 57%, 26% 52%, 13% 52%, 2% 69%, 7% 48%);
+}
+body .card {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.card h1 { text-transform: uppercase; margin: 0; font-size: 29px; line-height: 1.18; letter-spacing: -.035em; font-weight: 620; }
+.card .sub { margin: 5px 0 22px; color: var(--pisces-editor-hint); font-size: 13px; }
+.card label { margin: 14px 0 6px; color: inherit; font-size: 13px; font-weight: 500; }
+.card input {
+  height: 42px;
+  border: 1px solid var(--pisces-glass-edge);
+  background: var(--field-fill);
+  color: inherit;
+  border-radius: 9px;
+  font: inherit;
+  caret-color: var(--action-fill);
+}
+.card input:focus-visible, .card button:focus-visible { outline: 2px solid var(--action-fill); outline-offset: 2px; }
+.card button {
+  min-height: 42px;
+  margin-top: 22px;
+  border-radius: 10px;
+  background: var(--action-fill);
+  color: var(--action-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  font-family: inherit;
+}
+.card button:hover { filter: brightness(1.08); }
+.card button:active { filter: brightness(.93); }
+.card .err { color: var(--error-ink); font-size: 13px; }
+@media (prefers-reduced-transparency: reduce) {
+  html body { background: var(--dsw-specific-sidebar-fill); }
+}
+@media (max-height: 405px) {
+  :root { overflow-y: auto; }
+  html body { padding: 36px 16px 12px; }
+}

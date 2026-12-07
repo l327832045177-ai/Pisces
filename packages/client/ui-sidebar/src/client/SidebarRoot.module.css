@@ -42,14 +42,25 @@
   padding: 18px 10px 6px;
 }
 
-/* The brand stays in the sidebar; fixed caption controls survive zero-width collapse. */
+/* Windows keeps the toggle in the caption, outside the filtered glass column. */
+:global([data-windows-titlebar]) .root {
+  padding: 6px 10px;
+}
+
 :global([data-windows-titlebar]) .root .logoRow {
   height: 40px;
   margin: 0;
-  padding: 0;
+  padding: 0 6px;
+  justify-content: flex-start;
 }
 
-:global([data-windows-titlebar]) .toggle {
+:global([data-windows-titlebar]) .root { backdrop-filter: none; }
+
+:global([data-windows-titlebar]) .root .captionToggle {
+  width: 28px;
+  height: 28px;
+  opacity: 1;
+  animation: none;
   position: fixed;
   top: calc((var(--dsh-windows-titlebar-height) - 28px) / 2);
   left: 12px;
@@ -58,69 +69,11 @@
 }
 
 :global([data-windows-titlebar]) .root.collapsed .logoRow {
-  height: 0;
-}
-
-:global([data-windows-titlebar]) .root:not(.collapsed) .brand {
-  padding-left: 8px;
-}
-
-:global([data-windows-titlebar]) .brandIdentity {
-  transform: translateY(1px);
-}
-
-:global([data-windows-titlebar]) .brandMark {
-  transform: translateX(1px);
-}
-
-:global([data-windows-titlebar]) .brandName {
-  font-weight: 400;
-}
-
-:global([data-windows-titlebar]) .root.collapsed {
-  padding: 0;
+  display: none;
 }
 
 :global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow {
   margin-top: 6px;
-}
-
-:global([data-windows-titlebar]) .collapsed .panelList,
-:global([data-windows-titlebar]) .collapsed .regionArea,
-:global([data-windows-titlebar]) .collapsed .footArea {
-  display: none;
-}
-
-:global(html[data-windows-titlebar]:has([data-sidebar-collapsed='true'])) {
-  --dsh-windows-menu-start: 84px;
-}
-
-:global([data-windows-titlebar]) .collapsed .newSession {
-  position: fixed;
-  top: calc((var(--dsh-windows-titlebar-height) - 28px) / 2);
-  left: 48px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  z-index: 30;
-  -webkit-app-region: no-drag;
-}
-
-:global([data-windows-titlebar]) .railIn .iconButton,
-:global([data-windows-titlebar]) .railIn .newSession {
-  animation: none;
-}
-
-:global([data-windows-titlebar]) .collapsed .toggle,
-:global([data-windows-titlebar]) .collapsed .newSession {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-label-secondary);
-}
-
-:global([data-windows-titlebar]) .collapsed .toggle .panelIcon {
-  display: inline;
 }
 
 /* Scrollbars in the column are a pointer affordance: the shell adds this
@@ -387,6 +340,8 @@
 /* Rail logo swap: collapsed, the toggle rests as the whale mark (brand ink,
    no hover circle) and hovering reveals the panel icon — the expand
    affordance (figma sidebar-hover flow). Expanded it is a plain panel icon. */
+:global([data-windows-titlebar]) .collapsed .captionToggle .panelIcon { display: inline; }
+
 .collapsed .toggle .panelIcon {
   display: none;
 }
@@ -615,17 +570,11 @@
 .scrollArea::before { grid-row: 1; }
 .scrollArea::after { grid-row: 3; }
 
-.scrollFade {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 24px;
-  background: linear-gradient(to bottom, transparent, var(--dsw-specific-sidebar-fill));
-  pointer-events: none;
+/* Fade just the passing rows. Empty space keeps the same glass as the footer. */
+:global(html:not([data-platform='darwin'])) .root:not(.collapsed) .scrollRegion {
+  mask-image: linear-gradient(to bottom, black calc(100% - 12px), transparent);
 }
 
-:global([data-platform='darwin']) .scrollFade,
-.collapsed .scrollFade,
 .collapsed .scrollArea::before,
 .collapsed .scrollArea::after {
   display: none;
@@ -891,7 +840,7 @@
 
 /* Pisces ocean glass: the sidebar floats over the water backdrop instead of painting an opaque panel. */
 .root {
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, transparent);
+  background: var(--pisces-sidebar-glass);
+  box-shadow: inset -1px 0 var(--pisces-glass-edge);
   backdrop-filter: blur(24px) saturate(1.25);
-  -webkit-backdrop-filter: blur(24px) saturate(1.25);
 }

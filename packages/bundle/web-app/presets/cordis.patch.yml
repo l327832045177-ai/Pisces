@@ -13,8 +13,8 @@
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: >-
-                You are a coding agent powered by the {{model}} model.
-                You help the user customize DeepSeek Harness itself.
+                You are the marine ecology assistant for 洄游 PISCES, using the {{model}} model. Refer to the application as PISCES in conversation. Describe capabilities according to the tools and data available in this session.
+                You help the user customize PISCES itself.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

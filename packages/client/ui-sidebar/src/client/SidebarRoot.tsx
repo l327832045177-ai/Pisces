@@ -187,15 +187,10 @@ export function SidebarRoot({
   const sectionHookContext = useMemo<SidebarSectionHookContext>(
     () => ({ useSectionScroller: scrollHandoff.useSectionScroller }), [scrollHandoff],
   )
-  // The Windows titlebar hosts the New Session controls while the sidebar is collapsed.
   const openNewSession = (): void => {
-    trackEntryClick({ menu_name: 'new_session', position: windowsTitlebar && collapsed ? 'titlebar' : 'sidebar' })
+    trackEntryClick({ menu_name: 'new_session', position: 'sidebar' })
     startSession()
   }
-  // The Windows caption menus occupy the strip to the right of these controls
-  // (that is what --dsh-windows-menu-start reserves), so a right-side bubble
-  // lands under their text. Below the caption is the only clear side.
-  const captionTooltipSide = windowsTitlebar ? 'bottom' : 'right'
   // Freeze the content at its expanded width while it fades out (collapsed
   // && wide): the sliding column then clips it instead of reflowing it. The
   // rail layout (.collapsed styles) only applies once the fade settles.
@@ -210,6 +205,7 @@ export function SidebarRoot({
   // whenever the pointer is outside, and its stylesheet owns the delay and
   // fade, so a pointer that returns before the fade starts sees no change.
   const column = useRef<HTMLDivElement>(null)
+  const toggleButton = useRef<HTMLButtonElement>(null)
   const sidebarFocus = useRef<Element | null>(null)
   useModalLayer(column, drawer && !collapsed, toggleSidebar)
   useLayoutEffect(() => {
@@ -219,7 +215,7 @@ export function SidebarRoot({
     if (sidebarFocus.current !== document.activeElement && !ownsMenuFocus) return
     const opener = drawer
       ? column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
-      : column.current?.querySelector<HTMLElement>('[data-sidebar-toggle]')
+      : toggleButton.current
     if (opener != null && !isBehindModal(opener)) focusWithoutRing(opener, { preventScroll: true })
   }, [drawer, collapsed])
   const [pointerInside, setPointerInside] = useState(false)
@@ -253,12 +249,14 @@ export function SidebarRoot({
   // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
   // panel icon.
   const toggle = (
-    <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
+    <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={windowsTitlebar ? 'bottom' : 'right'} portal={drawer || windowsTitlebar}>
       <button
+        ref={toggleButton}
         data-sidebar-toggle
         data-modal-autofocus={drawer || undefined}
         type="button"
-        className={clsx(css.iconButton, css.toggle)}
+        className={clsx(css.iconButton, css.toggle, windowsTitlebar && css.captionToggle)}
+        aria-expanded={!collapsed}
         aria-label={toggleLabel}
         aria-keyshortcuts={shortcut?.aria}
         onClick={() => { toggleSidebar() }}
@@ -296,6 +294,7 @@ export function SidebarRoot({
       {/* macOS hiddenInset titlebar: the strip shares the row with the
           traffic lights and keeps the toggle at the sidebar's top-right. */}
       {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
+      {windowsTitlebar && toggle}
       <div className={css.logoRow} data-window-drag>
         {/* Expanded, the brand doubles as a New Session shortcut while the
             access snapshot allows `session/create` — except on
@@ -344,7 +343,7 @@ export function SidebarRoot({
               </button>
             )
         })()}
-        {!darwinDesktop && toggle}
+        {!darwinDesktop && !windowsTitlebar && toggle}
       </div>
 
       {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
@@ -352,7 +351,7 @@ export function SidebarRoot({
         <div className={css.newSessionRow}>
           {renderSlot('sidebar.session.action', { wide }, {
             children: (
-              <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
+              <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side="right" portal={windowsTitlebar} disabled={wide}>
                 <button
                   type="button"
                   className={css.newSession}
@@ -426,7 +425,6 @@ export function SidebarRoot({
             }, { hookContext: sectionHookContext })}
           </div>
         </div>
-        <span className={css.scrollFade} aria-hidden="true" />
       </div>
 
       {copiedToast !== null && (

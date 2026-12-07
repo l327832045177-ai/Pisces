@@ -17,6 +17,7 @@ export const PACKAGE_ASSET_SEGMENT = 'assets'
 export const PACKAGE_ASSET_MEDIA_TYPES: ReadonlyMap<string, string> = new Map([
   ['.svg', 'image/svg+xml'],
   ['.png', 'image/png'],
+  ['.gif', 'image/gif'],
   ['.webp', 'image/webp'],
   ['.jpg', 'image/jpeg'],
   ['.jpeg', 'image/jpeg'],

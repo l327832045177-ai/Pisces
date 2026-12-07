@@ -16,6 +16,7 @@ describe('packageAssetMediaType', () => {
   it.each([
     ['icon.svg', 'image/svg+xml'],
     ['photo.png', 'image/png'],
+    ['animation.gif', 'image/gif'],
     ['nested/photo.webp', 'image/webp'],
     ['photo.jpg', 'image/jpeg'],
     ['photo.jpeg', 'image/jpeg'],
@@ -34,7 +35,7 @@ describe('packageAssetMediaType', () => {
     ['nested/.png', 'a nested dotfile'],
     ['photo.png/readme', 'an extension on a parent segment only'],
     ['photo.png\\readme', 'an extension before a backslash separator'],
-    ['photo.gif', 'an unsupported extension'],
+    ['photo.avif', 'an unsupported extension'],
     ['photo.png.txt', 'an unsupported final extension'],
     ['photo.', 'an empty extension'],
   ])('serves nothing for %s (%s)', (assetPath) => {

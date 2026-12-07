@@ -1,5 +1,7 @@
 /** Session Remote owner: cold reads, explicit Agent commands, and live control state. */
 
+import { readModelUsage } from './model-usage.ts'
+import type { ModelUsageReport } from './types.ts'
 import { hostname } from 'node:os'
 import { resolve } from 'node:path'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -255,6 +257,12 @@ export class SessionController extends TypertRemoteService {
   async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue> {
     const items = await this.listState.list(signal)
     return { items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }
+  }
+
+  /** Return local usage for visible sessions, including previously configured model routes. */
+  @Remote('modelUsage')
+  modelUsage(_request: SessionListRequest, signal: AbortSignal): Promise<ModelUsageReport> {
+    return readModelUsage(this.ctx, signal)
   }
 
   /**

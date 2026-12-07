@@ -1,2 +1,9 @@
 # 海洋生态壳的 Cordis 插件配置。首版仅加载 profile 声明的 dsh 自带组合包。
-[]
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: pisces-1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: dark

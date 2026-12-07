@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write harness/README.md
 /pisces-marine-ecology-harness:
-  en: 484378efbbcb4a60
-  zh: 35b74837fc6c67d0
+  en: 58215a4f98bd1cd5
+  zh: ef046be91a2fc507
 /pisces-marine-ecology-harness/start-the-shell:
-  en: 48634f6585824045
-  zh: 3863deb142b0b93f
+  en: 608e9a1ae0890f1c
+  zh: f8746804e53e10a0
 /pisces-marine-ecology-harness/plugins-and-runtime-data:
-  en: 0bcdd22659e5bf01
-  zh: 134eee6c47ba233b
+  en: a91f8e5eb0a85c5e
+  zh: 36822bc09f6d8efa

@@ -277,7 +277,7 @@ describe('SidebarRoot shell', () => {
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
 
-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
+    expect(screen.getByText('PISCES')).toBeTruthy()
     expect(screen.getByText('1.2.3-rc.4-0123456-dirty')).toBeTruthy()
     expect(container.querySelector('svg')).not.toBeNull()
   })
@@ -302,7 +302,7 @@ describe('SidebarRoot shell', () => {
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
 
-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
+    expect(screen.getByText('PISCES')).toBeTruthy()
     expect(screen.getByText(expected)).toBeTruthy()
   })
 
@@ -333,11 +333,11 @@ describe('SidebarRoot shell', () => {
     vi.useFakeTimers()
 
     const copiedToasts = () => screen.queryAllByRole('alert').map(toast => toast.textContent)
-    await act(async () => { fireEvent.click(screen.getByText('DSH Local Build')) })
+    await act(async () => { fireEvent.click(screen.getByText('PISCES')) })
     expect(writeText).toHaveBeenLastCalledWith('1.2.3-abcdef0')
     expect(copiedToasts()).toEqual(['Version copied'])
     // The brand itself keeps its title and version.
-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
+    expect(screen.getByText('PISCES')).toBeTruthy()
     expect(screen.getByText('1.2.3-abcdef0')).toBeTruthy()
     act(() => { vi.advanceTimersByTime(4000) })
     expect(copiedToasts()).toEqual([])
@@ -349,7 +349,7 @@ describe('SidebarRoot shell', () => {
     // The fallback mark copies too, and its click still reaches document.
     const documentClick = vi.fn()
     document.addEventListener('click', documentClick)
-    const mark = screen.getByText('DSH Local Build').closest('[aria-hidden]')!.querySelector('svg')!
+    const mark = screen.getByText('PISCES').closest('[aria-hidden]')!.querySelector('svg')!
     await act(async () => { fireEvent.click(mark) })
     document.removeEventListener('click', documentClick)
     expect(documentClick).toHaveBeenCalledOnce()
@@ -383,7 +383,7 @@ describe('SidebarRoot shell', () => {
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
 
-    expect(screen.getByText('DSH Local Build')).toBeTruthy()
+    expect(screen.getByText('PISCES')).toBeTruthy()
   })
 
   it('hands the region its wide flag and clamps expandSidebar to the collapsed state', () => {
@@ -519,15 +519,15 @@ it.each([undefined, 'darwin', 'win32'] as const)('shows the collapsed-header New
   expect(screen.queryByRole('button', { name: en['session.new.label'] }) !== null).toBe(platform !== undefined)
 })
 
-describe('Windows caption New Session analytics', () => {
+describe('Windows sidebar New Session analytics', () => {
   afterEach(() => { document.documentElement.removeAttribute('data-windows-titlebar') })
 
-  it('reports the collapsed caption New Session as a titlebar click', () => {
+  it('reports the collapsed rail New Session as a sidebar click', () => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
-    const b = mountShell({ collapsed: true, width: 0 })
+    const b = mountShell({ collapsed: true, width: 56 })
     fireEvent.click(screen.getByRole('button', { name: 'New session' }))
     expect(b.startSession).toHaveBeenCalledOnce()
-    expect(b.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'titlebar' })
+    expect(b.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'sidebar' })
   })
 
   it('reports the expanded brand and New Session button as sidebar clicks', () => {
@@ -544,7 +544,7 @@ describe('Windows caption New Session analytics', () => {
   })
 })
 
-describe('Windows caption tooltips', () => {
+describe('Windows sidebar tooltips', () => {
   afterEach(() => { document.documentElement.removeAttribute('data-windows-titlebar') })
 
   const hover = (button: HTMLElement): void => {
@@ -553,27 +553,29 @@ describe('Windows caption tooltips', () => {
   }
 
   it.each([false, true])(
-    'drops the sidebar toggle bubble below the caption (collapsed=%s)',
+    'keeps the sidebar toggle in the caption and puts its bubble below it (collapsed=%s)',
     (collapsed) => {
       vi.useFakeTimers()
       document.documentElement.setAttribute('data-windows-titlebar', '')
-      mountShell({ collapsed, width: collapsed ? 0 : 300 })
-      hover(screen.getByRole('button', { name: collapsed ? 'Open sidebar' : 'Collapse sidebar' }))
+      mountShell({ collapsed, width: collapsed ? 56 : 300 })
+      const opener = screen.getByRole('button', { name: collapsed ? 'Open sidebar' : 'Collapse sidebar' })
+      expect(opener.closest('[data-window-drag]')).toBeNull()
+      hover(opener)
       expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('bottom')
     },
   )
 
-  it('drops the collapsed New Session bubble below the caption as well', () => {
+  it('drops the collapsed New Session bubble beside the rail as well', () => {
     vi.useFakeTimers()
     document.documentElement.setAttribute('data-windows-titlebar', '')
-    mountShell({ collapsed: true, width: 0 })
+    mountShell({ collapsed: true, width: 56 })
     hover(screen.getByRole('button', { name: 'New session' }))
-    expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('bottom')
+    expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('right')
   })
 
   it('keeps the ordinary Web bubble beside its anchor', () => {
     vi.useFakeTimers()
-    mountShell({ collapsed: true, width: 0 })
+    mountShell({ collapsed: true, width: 56 })
     hover(screen.getByRole('button', { name: 'Open sidebar' }))
     expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('right')
   })

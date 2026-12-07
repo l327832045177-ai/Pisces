@@ -1,41 +1,20 @@
-/**
- * Render the install icons of the Web application from the official
- * application tile.
- *
- * A browser installs a Web App only with a raster 192px and a 512px icon, masks
- * the icon it puts on the home screen, and has no manifest support for iOS,
- * which reads `apple-touch-icon` instead. The whale favicon is the bare mark
- * drawn edge to edge: handed to a launcher directly it loses its fins to the
- * mask, and it carries neither the tile nor a background of its own. This
- * script rasterizes the official application tile (`apps/desktop/resources/icon.svg`,
- * the artwork the desktop application ships) into the committed PNGs under
- * `public/`. Every variant crops the tile's drop shadow, which belongs to a
- * desktop window rather than a launcher; the maskable variant additionally
- * scales the whale inside the safe zone a platform mask may crop, leaving the
- * tile's own gradient to fill the icon so no mask meets a seam.
- *
- * The committed PNGs are the output; rerun
- * `pnpm --filter @deepseek-ai/dsh-web-frontend run render:app-icons` after the
- * tile artwork changes.
- * @module render-app-icons
- */
-
+/** Render PISCES install icons from the same tile and glyph as the desktop app. */
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 
-/** Vector source owned by the desktop application; 1104 units square with the tile inset. */
+/** Vector source owned by the desktop application; 1024 units square with the tile inset. */
 export const TILE_SOURCE = fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))
 
 /** Directory the generated PNGs are committed to. */
 export const ICON_OUTPUT_DIRECTORY = fileURLToPath(new URL('../public/', import.meta.url))
 
 /** Tile edge in source units; every render density is expressed against it. */
-const TILE_EDGE = 1024
+const TILE_EDGE = 896
 
 /** Tile inset in the source canvas: the drop shadow occupies the surrounding band. */
-const TILE_INSET = { x: 40, y: 32 } as const
+const TILE_INSET = { x: 64, y: 64 } as const
 
 /** Tile centre in source units, the fixed point of the maskable scale. */
 const TILE_CENTER = { x: TILE_INSET.x + TILE_EDGE / 2, y: TILE_INSET.y + TILE_EDGE / 2 } as const
@@ -46,12 +25,7 @@ const SOURCE_DENSITY = 72
 /** Samples per output pixel along each axis before reduction. */
 const RENDER_SCALE = 4
 
-/**
- * Fraction of a maskable icon the artwork keeps: the platform may crop the
- * border outside it. The tile's own ink reaches 0.461 of its edge from the
- * centre, so 0.868 is the largest scale a circular mask still shows whole;
- * `pwa-manifest.e2e.ts` checks the committed artwork against that circle.
- */
+/** Keep extra clearance around the PISCES strokes on maskable launchers. */
 export const MASKABLE_ARTWORK_SCALE = 0.82
 
 /** Radius a platform mask is guaranteed to show, as a fraction of the icon edge. */
@@ -60,12 +34,7 @@ export const MASKABLE_SAFE_RADIUS_RATIO = 0.4
 /** Root element of the source document, rewritten to crop the canvas to the tile. */
 const SOURCE_ROOT = /^<svg[^>]*>/u
 
-/** The tile group's drop shadow; stripped because a launcher icon has no window around it. */
-const TILE_SHADOW_GROUP = '<g filter="url(#filter0_d_1637_371)">'
-
-/** The whale group inside the tile; the only element a maskable icon scales. */
-const TILE_ARTWORK_GROUP = '<g filter="url(#filter1_ddi_1637_371)">'
-
+const TILE_ARTWORK_GROUP = '<g id="tray-glyph"'
 /** One committed install icon: the manifest or link member it serves and its edge in pixels. */
 export interface AppIconVariant {
   /** File name inside `public/`. */
@@ -106,9 +75,8 @@ function reparent(source: string): string {
   const trimmed = source.trim()
   const root = SOURCE_ROOT.exec(trimmed)
   if (root === null) throw new Error('app icons: the tile source has no root element')
-  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')
   if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')
-  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, '<g>')}`
+  return `${croppedRoot()}${trimmed.slice(root[0].length).replace('id="pisces-tile" rx="208"', 'id="pisces-tile"')}`
 }
 
 /**
@@ -121,9 +89,9 @@ export function tileDocument(source: string): string {
 }
 
 /**
- * Rewrite the tile source into a maskable icon. The tile keeps its own gradient
+ * Rewrite the tile source into a maskable icon. The tile keeps its white background
  * and extent, so the icon's border is the real tile rather than an extension;
- * only the whale scales into the safe zone a platform mask may crop.
+ * only the glyph scales into the safe zone a platform mask may crop.
  * @param source - complete `icon.svg` document.
  * @returns an SVG document whose artwork survives a circular mask whole.
  */
@@ -131,7 +99,7 @@ export function maskableDocument(source: string): string {
   const relocated = reparent(source)
   return relocated.replace(
     TILE_ARTWORK_GROUP,
-    `${TILE_ARTWORK_GROUP.slice(0, -1)} transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}">`,
+    `${TILE_ARTWORK_GROUP} transform="${aboutCenter(MASKABLE_ARTWORK_SCALE)}"`,
   )
 }
 

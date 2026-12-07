@@ -1,0 +1,17 @@
+# Project-bound ecoagent Host service and session-scoped ecology workbench.
+- insert:
+    - id: pisces-ecology
+      name: '@deepseek-ai/dsh-api-pisces-ecology'
+      config:
+        ecoagentRoot: !!js process.env.PISCES_ECOAGENT_ROOT
+        pythonCommand: !!js process.env.PISCES_ECOLOGY_PYTHON || 'python'
+        # Leave empty for ordinary installs: the workbench will ask the user to select a project.
+        defaultProjectRoot: !!js process.env.PISCES_ECOLOGY_PROJECT_ROOT || ''
+        actor: analyst
+        snapshotMaxBytes: 16777216
+        snapshotStderrMaxBytes: 262144
+        processGraceMs: 3000
+        mcpStartupTimeoutMs: 30000
+        mcpToolCallTimeoutMs: 120000
+    - id: ui-pisces-ecology
+      name: '@deepseek-ai/dsh-client-ui-pisces-ecology'

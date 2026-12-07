@@ -128,7 +128,7 @@ it('shares account actions across seats, publishes dialog ownership, and opens c
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details?.profile).toEqual(profile) })
   const entry = c.ctx.slots.entries('settings.section').find(entry => entry.options.id === 'account')!
   expect(entry.inject!()).toBe(actions)
-  expect(resolveSlotLabel(entry.options.label)).toBe('Account')
+  expect(resolveSlotLabel(entry.options.label)).toBe('Account & usage')
   actions.contactUs()
   const support = new URL(String(open.mock.calls.at(-1)![0]))
   expect(support.searchParams.get('prefill_uid')).toBe('account-user')
@@ -271,16 +271,7 @@ it('keeps successful account refreshes silent and reports only failed reads', as
   expect(output).toHaveBeenCalledWith('[deepseek-account] account read failed', expect.objectContaining({
     field: 'profile',
   }))
-  expect(output).toHaveBeenCalledWith('[deepseek-account] account read failed', expect.objectContaining({
-    field: 'balance',
-  }))
-  expect(JSON.stringify(output.mock.calls)).not.toContain('private-transport-detail')
-  c.mock.remote.account.getBalance.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'private-rpc-detail', {}) })
-  await actions.refreshAccount()
-  expect(output).toHaveBeenCalledWith('[deepseek-account] account read failed', expect.objectContaining({
-    field: 'balance',
-  }))
-  expect(JSON.stringify(output.mock.calls)).not.toContain('private-rpc-detail')
+  expect(c.mock.remote.account.getBalance).not.toHaveBeenCalled()
 }, 60_000)
 
 it('coalesces refreshes, publishes independent failures, and rejects stale responses after sign-out or unload', async ({ start }) => {
@@ -297,7 +288,7 @@ it('coalesces refreshes, publishes independent failures, and rejects stale respo
   const a = actions.refreshAccount()
   const concurrently = actions.refreshAccount()
   expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce()
-  expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce()
+  expect(c.mock.remote.account.getBalance).not.toHaveBeenCalled()
   c.mock.streams.push('account/watch', { type: 'snapshot', state: view })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view).toEqual(view) })
   pending.resolve(ok(profile))
@@ -306,7 +297,7 @@ it('coalesces refreshes, publishes independent failures, and rejects stale respo
   c.mock.remote.account.getProfile.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'offline', {}) })
   c.mock.remote.account.getBalance.mockRejectedValueOnce(new Error('offline'))
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details).toEqual({ profile: { status: 'failed' }, balance: { status: 'failed' } }) })
+  await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().details).toEqual({ profile: { status: 'failed' } }) })
   const pendingAgain = Promise.withResolvers<ReturnType<typeof ok<AccountDetails['profile'] | null>>>()
   c.mock.remote.account.getProfile.mockReturnValueOnce(pendingAgain.promise)
   const request = actions.refreshAccount()
@@ -473,7 +464,7 @@ it('re-reads profile and balance but no bonus for the onboarding recharge return
   // unseen award must not be acknowledged behind the onboarding surface.
   onboarding.openPlatformPage!('top-up', () => {})
   host.closePage()
-  await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce() })
+  expect(c.mock.remote.account.getProfile).not.toHaveBeenCalled()
   await vi.waitFor(() => { expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce() })
   await c.flush()
   expect(c.mock.remote.account.getNotifications.mock.calls.length).toBe(bonusesBefore)
@@ -493,8 +484,8 @@ it('waits for an in-flight pre-return read before the post-top-up read', async (
   c.mock.remote.account.getProfile.mockClear()
   c.mock.remote.account.getBalance.mockClear()
   c.mock.remote.account.getNotifications.mockClear()
-  const pending = Promise.withResolvers<Awaited<ReturnType<typeof ok<AccountDetails['balance'] | null>>>>()
-  c.mock.remote.account.getBalance.mockReturnValueOnce(pending.promise)
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof ok<AccountDetails['profile'] | null>>>>()
+  c.mock.remote.account.getProfile.mockReturnValueOnce(pending.promise)
   try {
     c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
     await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce() })
@@ -506,11 +497,11 @@ it('waits for an in-flight pre-return read before the post-top-up read', async (
     await c.flush()
     // The return read has not started: the host is still waiting on the older one.
     expect(c.mock.remote.account.getProfile).toHaveBeenCalledOnce()
-    expect(c.mock.remote.account.getBalance).toHaveBeenCalledOnce()
+    expect(c.mock.remote.account.getBalance).not.toHaveBeenCalled()
 
     pending.resolve(ok(null))
     await vi.waitFor(() => { expect(c.mock.remote.account.getProfile).toHaveBeenCalledTimes(2) })
-    await vi.waitFor(() => { expect(c.mock.remote.account.getBalance).toHaveBeenCalledTimes(2) })
+    await vi.waitFor(() => { expect(c.mock.remote.account.getBalance).not.toHaveBeenCalled() })
     await vi.waitFor(() => { expect(c.mock.remote.account.getNotifications.mock.calls.length).toBeGreaterThan(bonusesBeforeReturn) })
   } finally {
     // A failed assertion above must not strand the read the host is awaiting.

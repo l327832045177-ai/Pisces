@@ -46,7 +46,7 @@ describe('official browser-brand plugin', () => {
     expect(inject).toEqual(['slots'])
   })
 
-  it('shows the Pisces sidebar branding and blank-home frame in local builds', async () => {
+  it('shows the PISCES sidebar branding and blank-home frame in local builds', async () => {
     vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'local')
     const subject = await bench()
     await subject.ctx.plugin({ inject: [...inject], apply }).await()
@@ -101,9 +101,9 @@ describe('official browser-brand plugin', () => {
     }
   })
 
-  it('renders the Pisces name independently from both requested mark sizes', () => {
+  it('renders the PISCES name independently from both requested mark sizes', () => {
     const name = render(<OfficialBrandName />)
-    expect(name.container.textContent).toBe('Pisces')
+    expect(name.container.textContent).toBe('PISCES')
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)

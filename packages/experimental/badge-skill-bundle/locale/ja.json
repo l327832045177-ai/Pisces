@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "DSH バッジスキル",
-    "description": "エージェントが文書や PR などの成果物に「powered by dsh」バッジを追加できます。",
+    "title": "PISCES バッジスキル",
+    "description": "基盤フレームワークのクレジットバッジを追加します。",
     "detail": "docs/DETAIL.md"
   }
 }

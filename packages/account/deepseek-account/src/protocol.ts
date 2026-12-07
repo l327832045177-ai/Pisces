@@ -26,10 +26,9 @@ export class AccountUnauthorizedError extends PlatformAuthError {
 export function platformOrigin(value: string, allowLoopbackHttp: boolean,
   field: 'platformOrigin' | 'harnessOrigin'): string {
   const url = new URL(value)
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (url.username || url.password || url.pathname !== '/' || url.search || url.hash
-    || !(url.protocol === 'https:' || (allowLoopbackHttp && loopback && url.protocol === 'http:'))) {
-    throw new Error(`account: ${field} must be an HTTPS origin or explicitly enabled loopback HTTP origin`)
+    || !(url.protocol === 'https:' || (allowLoopbackHttp && url.protocol === 'http:'))) {
+    throw new Error(`account: ${field} must be an HTTPS origin or explicitly enabled HTTP origin`)
   }
   return url.origin
 }
@@ -48,7 +47,7 @@ export function browserUrl(value: string, origin: string, path: string, rewriteO
     console.error('[deepseek-account] browser URL rejected', { path, reason: 'invalid-url' })
     throw new PlatformAuthError('protocol')
   }
-  const allowedOrigin = url.origin === origin || (rewriteOrigin && url.protocol === 'https:')
+  const allowedOrigin = url.origin === origin || (rewriteOrigin && (url.protocol === 'https:' || url.protocol === 'http:'))
   if (!allowedOrigin || url.pathname !== path || url.username || url.password || url.hash) {
     console.error('[deepseek-account] browser URL rejected', {
       path, originMismatch: !allowedOrigin, pathMismatch: url.pathname !== path,

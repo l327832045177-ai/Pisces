@@ -12,7 +12,6 @@ export const WELCOME_IPC = {
   skip: 'dsh-welcome:skip',
   start: 'dsh-welcome:start',
   cancel: 'dsh-welcome:cancel',
-  copyLink: 'dsh-welcome:copy-link',
   state: 'dsh-welcome:state',
   takeNotice: 'dsh-welcome:take-notice',
 } as const
@@ -37,8 +36,6 @@ export interface WelcomeOperations {
   startSignIn(): Promise<AccountView>
   /** @param id - attempt to cancel. @returns the settled state. */
   cancelSignIn(id: SignInAttemptId): Promise<AccountView>
-  /** @param id - current waiting attempt whose authorization URL is copied to the system clipboard. */
-  copySignInLink(id: SignInAttemptId): Promise<void>
 
   /**
    * Store the official provider's key before entering the workspace.
@@ -67,9 +64,10 @@ export interface WelcomeAuthentication {
 
 /**
  * Decide whether a startup or sign-out requires the welcome entry.
+ * Mandatory login mode: PISCES always requires an authenticated account session, even if an API key exists.
  * @param authentication - current account and independently stored API-key facts.
- * @returns true only when neither authentication route is configured.
+ * @returns true whenever the user is not signed in.
  */
 export function needsWelcome(authentication: WelcomeAuthentication): boolean {
-  return !authentication.loggedIn && !authentication.hasApiKey
+  return !authentication.loggedIn
 }

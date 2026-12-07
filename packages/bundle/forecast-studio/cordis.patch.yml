@@ -1,0 +1,4 @@
+- insert:
+    - id: forecast-studio
+      name: '@deepseek-ai/dsh-forecast-studio'
+      config: {}

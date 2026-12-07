@@ -1,4 +1,4 @@
-/** Pisces occupants: the sidebar brand slots and the home reef frame layer. */
+/** Pisces occupants: the sidebar brand slots and the home shoal frame layer. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -10,7 +10,7 @@ import { OfficialBrandMark, OfficialBrandName } from './Brand.tsx'
 export const inject = ['slots']
 
 /**
- * Fill the sidebar brand mark and name, and frame the blank home with the reef decoration.
+ * Fill the sidebar brand mark and name, and frame the blank home with the swimming sharks.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {

@@ -29,6 +29,11 @@ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
 const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
+const DEFAULT_DESKTOP_OPTIONAL_BUNDLES = [
+  '@deepseek-ai/dsh-db-studio',
+  '@deepseek-ai/dsh-forecast-studio',
+] as const
+const DEFAULT_DESKTOP_SEED_MARKER = '.pisces-default-bundles-seeded-v1'
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {
   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })
@@ -85,6 +90,7 @@ export class DesktopProjectManager {
       readDesktopRuntime(this.runtime.dsh)
       migrateProfileSettings(this.paths.profile)
       createPluginProfile(this.paths.profile)
+      ensureBuiltInDesktopBundles(this.paths.profile)
       removeLinkProjections(this.paths.profile)
     })
   }
@@ -169,7 +175,62 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
 }
 
+function ensureBuiltInDesktopBundles(projectDir: string): void {
+  const manifestPath = join(projectDir, 'package.json')
+  if (!existsSync(manifestPath)) return
+  const seedMarkerPath = join(projectDir, DEFAULT_DESKTOP_SEED_MARKER)
+  const seeded = existsSync(seedMarkerPath)
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      dependencies?: Record<string, string>
+      dsh?: { profile?: { bundles?: string[] } }
+    }
+    const current = manifest.dsh?.profile?.bundles
+    if (!Array.isArray(current)) return
+    const legacyMap: Readonly<Record<string, string>> = {
+      '@local/db-studio': '@deepseek-ai/dsh-db-studio',
+      '@local/forecast-studio': '@deepseek-ai/dsh-forecast-studio',
+    }
+    let changed = false
+    const next = current
+      .map((name) => {
+        const mapped = legacyMap[name]
+        if (mapped !== undefined) { changed = true; return mapped }
+        return name
+      })
+    for (const required of WEB_PROFILE.bundles) {
+      if (!next.includes(required)) { next.push(required); changed = true }
+    }
+    if (!seeded) {
+      for (const defaultBundle of DEFAULT_DESKTOP_OPTIONAL_BUNDLES) {
+        if (!next.includes(defaultBundle)) { next.push(defaultBundle); changed = true }
+      }
+    }
+    const deduped = [...new Set(next)]
+    if (deduped.length !== next.length) changed = true
+    if (manifest.dependencies !== undefined) {
+      for (const legacy of Object.keys(legacyMap)) {
+        if (legacy in manifest.dependencies) {
+          Reflect.deleteProperty(manifest.dependencies, legacy)
+          changed = true
+        }
+      }
+    }
+    if (changed && manifest.dsh?.profile !== undefined) {
+      manifest.dsh.profile.bundles = deduped
+      writeJson(manifestPath, manifest)
+    }
+    if (!seeded) {
+      writeFileSync(seedMarkerPath, '1\n', { mode: 0o600 })
+    }
+  } catch { /* profile validation owns malformed manifests */ }
+}
+
 /** Create the first external plugin profile without running a package manager. */
 export function createPluginProfile(projectDir: string): void {
-  initProfile(projectDir, WEB_PROFILE.bundles)
+  const existed = existsSync(join(projectDir, 'package.json'))
+  initProfile(projectDir, [...WEB_PROFILE.bundles, ...DEFAULT_DESKTOP_OPTIONAL_BUNDLES])
+  if (!existed) {
+    writeFileSync(join(projectDir, DEFAULT_DESKTOP_SEED_MARKER), '1\n', { mode: 0o600 })
+  }
 }

@@ -28,6 +28,11 @@
   min-height: calc(22px + var(--dsh-content-font-delta-secondary, 0px));
 }
 
+.hero .card {
+  --dsw-radius-panel: 22px;
+  backdrop-filter: blur(8px) saturate(1.08);
+}
+
 .hero .dock:empty {
   display: none;
 }
@@ -68,8 +73,9 @@
   border: 0;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-panel);
-  background: var(--dsw-specific-input-major);
-  box-shadow: var(--dsw-elevation-soft);
+  background: var(--pisces-glass, var(--dsw-specific-input-major));
+  backdrop-filter: blur(20px) saturate(1.22);
+  box-shadow: var(--pisces-glass-shadow, var(--dsw-elevation-soft));
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
      step); the line height keeps the default 10px leading via the shared px
@@ -104,9 +110,9 @@
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: 1px dashed currentColor;
+  border: 1px solid currentColor;
   border-radius: var(--dsw-radius-panel);
-  color: var(--dsw-alias-border-l4);
+  color: var(--pisces-glass-edge, var(--dsw-alias-border-l4));
   transition: color 100ms ease;
   pointer-events: none;
 }
@@ -261,6 +267,7 @@
 /* The hero's 52px floor fits two lines, so its placeholder clamps at two
    instead of the docked single line. */
 .hero .placeholder {
+  color: var(--pisces-editor-hint);
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;

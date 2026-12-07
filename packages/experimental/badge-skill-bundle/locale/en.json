@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "DSH badge skill",
-    "description": "Let agents add a “powered by dsh” badge to documents, pull requests, and other outputs.",
+    "title": "PISCES badge skill",
+    "description": "Add a badge crediting the upstream framework.",
     "detail": "docs/DETAIL.md"
   }
 }

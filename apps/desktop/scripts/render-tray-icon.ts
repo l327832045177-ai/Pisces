@@ -1,5 +1,5 @@
 /**
- * Render the Windows tray icon with an enlarged whale from `resources/icon-windows.svg`.
+ * Render the Windows tray icon with the enlarged PISCES mark from `resources/icon-windows.svg`.
  *
  * The tray shows the icon at 16 logical pixels, so Windows picks one of the
  * bundled bitmaps by display scale. Each size is rasterized from the vector
@@ -101,11 +101,16 @@ export async function renderTrayIconEntries(svg: Buffer, sizes: readonly number[
   const source = svg.toString('utf8')
   const glyph = '<g id="tray-glyph"'
   if (!source.includes(glyph)) throw new Error('tray icon: SVG requires a tray-glyph group')
-  // Scale around the application tile center, retaining its background and the whale's aspect ratio.
-  const tray = Buffer.from(source.replace(glyph, `${glyph} transform="translate(552 544) scale(1.2) translate(-552 -544)"`))
+  // Scale around the application tile center, retaining its background and the mark's aspect ratio.
+  const tray = Buffer.from(source.replace(glyph, `${glyph} transform="translate(512 512) scale(1.2) translate(-512 -512)"`))
+  return renderBitmaps(tray, sizes)
+}
+
+/** Render each Windows shell bitmap directly from the vector at its requested size. */
+async function renderBitmaps(svg: Buffer, sizes: readonly number[]): Promise<IcoEntry[]> {
   return Promise.all(sizes.map(async size => ({
     size,
-    png: await sharp(tray, { density: SOURCE_DENSITY * size / SOURCE_EDGE }).resize(size, size).png().toBuffer(),
+    png: await sharp(svg, { density: SOURCE_DENSITY * size / SOURCE_EDGE }).resize(size, size).png().toBuffer(),
   })))
 }
 
@@ -115,7 +120,10 @@ function pngDimensions(png: Buffer): { width: number; height: number } {
 }
 
 async function main(): Promise<void> {
-  const entries = await renderTrayIconEntries(await readFile(TRAY_ICON_PATHS.source))
+  const source = await readFile(TRAY_ICON_PATHS.source)
+  const entries = await renderTrayIconEntries(source)
+  const application = await renderBitmaps(source, [...TRAY_ICON_SIZES, 128, 256])
+  await writeFile(new URL('../resources/icon-windows.ico', import.meta.url), packIco(application))
   await writeFile(TRAY_ICON_PATHS.output, packIco(entries))
   console.info(`tray icon: wrote ${TRAY_ICON_PATHS.output} with ${entries.map(entry => String(entry.size)).join(', ')} px bitmaps`)
 }

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Warning bulletin workbench",
+    "description": "Turn an existing warning or forecast bulletin into a shared template, then fill it by conversation, preview and edit it in the window, and export Word and PDF. Work is grouped by scenario, and every template is public to all scenarios.",
+    "detail": "docs/DETAIL.md"
+  }
+}

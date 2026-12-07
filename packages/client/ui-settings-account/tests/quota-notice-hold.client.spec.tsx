@@ -21,7 +21,7 @@ import {
 import { apply as applyChat, inject as injectChat } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { AccountPlatformHost, type AccountPlatformHostInjected } from '../src/client/AccountPlatformHost.tsx'
 import { AccountQuotaNotice, type AccountQuotaNoticeInjected } from '../src/client/AccountQuotaNotice.tsx'
-import { AccountSection, type AccountSectionInjected, type AccountSnapshot } from '../src/client/AccountSection.tsx'
+import type { AccountSectionInjected, AccountSnapshot } from '../src/client/AccountSection.tsx'
 import { DesktopOnboardingEntry, type DesktopOnboardingInjected } from '../src/client/DesktopOnboardingEntry.tsx'
 import type { DesktopOnboardingState } from '../src/client/onboarding-contract.ts'
 import { createPlatformPages, type PlatformPages } from '../src/client/platform-pages.ts'
@@ -162,7 +162,7 @@ async function bench() {
   runtime.ctx.slots.inject('settings.section', () => runtime.ctx.slots.register({
     name: 'settings.section', id: 'account', locale: 'settings.account',
     inject: () => sectionOperations(accountSnapshot.getSnapshot(), pages),
-  }, AccountSection))
+  }, () => <>{(['usage', 'top-up'] as const).map(page => <button role="link" key={page} onClick={() => { pages.open(page, () => {}) }}>{page === 'usage' ? en.usage : en.topUp}</button>)}</>))
   runtime.ctx.slots.inject('shell.overlay', () => runtime.ctx.slots.register({
     name: 'shell.overlay', id: 'desktop-onboarding', locale: 'settings.account',
     inject: (): DesktopOnboardingInjected => ({

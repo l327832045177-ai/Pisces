@@ -96,7 +96,7 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.collapsed .regionArea')?.get('margin-left')).toBeUndefined()
     expect(declarations('.collapsed .regionArea')?.get('margin-right')).toBeUndefined()
     expect(declarations('.collapsed .regionArea')?.get('padding-left')).toBeUndefined()
-    expect(declarations('.scrollFade')?.get('height')).toBe('24px')
+    expect(declarations(":global(html:not([data-platform='darwin'])) .root:not(.collapsed) .scrollRegion")?.get('mask-image')).toContain('transparent')
     expect(declarations('.collapsed .scrollArea')?.get('overflow')).toBe('visible')
     expect(declarations('.collapsed .scrollArea')?.get('margin')).toBe('0')
   })

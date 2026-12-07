@@ -1,6 +1,6 @@
 # Pisces — 基于 DeepSeek Harness 开源代码的自有桌面壳
 
-海洋生态 Web 壳随本仓库一起开发。启动入口和插件配置见[海洋生态 Harness](harness/README.zh.md)。
+海洋生态壳的启动器默认打开 Pisces 桌面应用，可用 -Web 启动浏览器开发预览。启动入口和插件配置见[海洋生态 Harness](harness/README.zh.md)。
 
 本目录是 `github.com/deepseek-ai/deepseek-harness` 的 fork，用于产出**你自己品牌（Pisces）的桌面应用**，并把账号与模型后端替换为自有服务。
 
@@ -100,7 +100,7 @@ node server.mjs                     # 127.0.0.1:8787，用户见 users.json
 node test-protocol.mjs              # 协议自检，应输出 PROTOCOL TEST PASSED
 ```
 
-让壳指向它——编辑 `%USERPROFILE%\.pisces\profiles\desktop\cordis.patch.yml`（首次启动后生成）：
+仓库启动器已通过 harness/pisces.patch.yml 配置账号、通知和授权来源。手工部署的桌面应用也可编辑 `%USERPROFILE%\.pisces\profiles\desktop\cordis.patch.yml`（首次启动后生成）：
 
 ```yaml
 - id: deepseek-account
@@ -188,22 +188,4 @@ node test-protocol.mjs              # 协议自检，应输出 PROTOCOL TEST PAS
 
 ## 9. 海洋生态视觉层
 
-一次点击空白首页触发的像素动画，机制沿用上游（图集 R 通道=点半径、G=透明度，颜色取自 CSS），只换了主角与配色：
-
-| 位置 | 改动 |
-|---|---|
-| `ui-brand-official/src/client/assets/reef-atlas.webp` | 重新生成的 137 帧图集（2304×1296，12 列）：双鱼环游 + 海藻摆动 + 珊瑚 + 上浮气泡 + 海床 |
-| `ui-brand-official/.../home-whale/artwork.ts` | 文字填充改为生态监管语汇（水质监测、生态修复、岸线整治、湿地恢复…） |
-| `ui-brand-official/.../home-whale/PixelWhale.module.css` | 去掉 `grayscale(1)`，点阵与文字改为淡蓝 `#67d4f5` / `#38bdf8`，透明度 0.5 |
-| `ui-conversation/src/client/skeleton/EmptyHero.tsx` | 标题前的鲸鱼 SVG 换成双鱼标记，保留 hover 摆动（`animateTransform`） |
-| `ui-conversation/src/client/locales.ts` | `hero.headline` 八种语言改为「双鱼守望，山河复绿」及对应译文 |
-| `locale/src/locales/*.ts` | `brand.localBuild` 由「DSH 本地构建」改为 `Pisces`（窗口标题与侧栏回退标签） |
-| `ui-theme/src/styles/design-platform.css` | 追加海洋配色：暗色底 `#061a2b`、青色强调 `#38bdf8`、悬浮/选中青色微光；亮色主题为浅水 `#eff9ff`；html 叠加水体径向渐变 |
-| `ui-sidebar/src/client/SidebarRoot.module.css` | 侧栏改为 58% 透明 + `backdrop-filter: blur(24px) saturate(1.25)` 的毛玻璃 |
-
-图集用 `E:\1yuehai\AI\pisces-tools\gen-reef-atlas.mjs` 生成，改参数后重跑即可：
-
-```powershell
-cd E:\1yuehai\AI\pisces-tools
-node gen-reef-atlas.mjs     # 输出到 ui-brand-official/src/client/assets/
-```
+空白首页在海盐白与极淡冰蓝的渐变上绘制三条实时巡游的鲨鱼。着色集中在鱼身与短暂的尾迹，中央输入框和侧栏采用毛玻璃。实现与开源授权见[品牌插件说明](packages/client/ui-brand-official/README.zh.md)。

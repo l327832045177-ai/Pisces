@@ -1,7 +1,6 @@
-DeepSeek Harness
-DeepSeek Harness
-Browser didn’t open automatically?
-Copy sign-in link
+PISCES
+PISCES
+Waiting for sign-in
 Completing sign in… [disabled]
 Cancel
-Copy the sign-in link and open it in your browser to sign in.
+Enter your account details in the PISCES sign-in window.

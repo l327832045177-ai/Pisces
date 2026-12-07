@@ -51,6 +51,16 @@ it('keeps an admitted credential commit open on Escape and close', () => {
   expect(props.cancel).not.toHaveBeenCalled()
 })
 
+it('removes the settings dialog while the desktop account window owns the form', () => {
+  vi.stubGlobal('dshDesktop', {})
+  try {
+    mount({ id, phase: 'waiting-browser' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it.each([en, zh])('restores the copy label two seconds after the latest successful copy', async (copy) => {
   const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
   const writeText = vi.fn(async () => {})

@@ -710,3 +710,22 @@ export type SessionProjectionValue = JsonValue
 
 /** Application metadata returned by the serving desktop for one file. */
 export type SessionWorkspacePathApplication = NativeFileApplication
+
+/** Recorded assistant-message usage, grouped by the provider route and exact model ID. */
+export interface ModelUsageRow {
+  provider: string
+  model: string
+  calls: number
+  missing: number
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+  total: number
+}
+
+/** Host-local totals from sessions visible to the caller. */
+export interface ModelUsageReport {
+  rows: ModelUsageRow[]
+  skippedSessions: number
+}

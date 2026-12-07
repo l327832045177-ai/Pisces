@@ -1,1 +1,1 @@
-Harness Mock (TEST ONLY)138****0000更多账号信息充值余额¥1,234.56<$0.01更多查询用量充值
+Harness Mock (TEST ONLY)模型用量查询用量统计本机可访问会话中模型回复上报的 token。输入已包含缓存读写。

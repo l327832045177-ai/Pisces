@@ -9,30 +9,30 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     class="root collapsed railIn quietBars"
     style=""
   >
+    <button
+      aria-expanded="false"
+      aria-label="Open sidebar"
+      class="iconButton toggle captionToggle"
+      data-sidebar-toggle="true"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="panelIcon"
+        data-content="d95b7908"
+        data-icon="dsw-icon-panel-left-outline-regular"
+        height="16"
+        width="16"
+      />
+      <div
+        data-slot="sidebar.toggle.badge"
+        style="display: contents;"
+      />
+    </button>
     <div
       class="logoRow"
       data-window-drag="true"
-    >
-      <button
-        aria-label="Open sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-        <div
-          data-slot="sidebar.toggle.badge"
-          style="display: contents;"
-        />
-      </button>
-    </div>
+    />
     <div
       class="newSessionRow"
     >
@@ -78,10 +78,6 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
           />
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        class="scrollFade"
-      />
     </div>
     <div
       class="footArea"
@@ -116,6 +112,22 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     class="root quietBars"
     style="width: 300px;"
   >
+    <button
+      aria-expanded="true"
+      aria-label="Collapse sidebar"
+      class="iconButton toggle captionToggle"
+      data-sidebar-toggle="true"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="panelIcon"
+        data-content="d95b7908"
+        data-icon="dsw-icon-panel-left-outline-regular"
+        height="16"
+        width="16"
+      />
+    </button>
     <div
       class="logoRow"
       data-window-drag="true"
@@ -165,7 +177,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
                 <span
                   class="localBuildTitle"
                 >
-                  DSH Local Build
+                  PISCES
                 </span>
                 <span
                   class="buildVersion"
@@ -176,21 +188,6 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
             </div>
           </span>
         </span>
-      </button>
-      <button
-        aria-label="Collapse sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
       </button>
     </div>
     <div
@@ -244,10 +241,6 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
           />
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        class="scrollFade"
-      />
     </div>
     <div
       class="footArea"
@@ -287,6 +280,7 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
       data-window-drag="true"
     >
       <button
+        aria-expanded="false"
         aria-label="Open sidebar"
         class="iconButton toggle"
         data-sidebar-toggle="true"
@@ -369,10 +363,6 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
           />
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        class="scrollFade"
-      />
     </div>
     <div
       class="footArea"
@@ -456,7 +446,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
                 <span
                   class="localBuildTitle"
                 >
-                  DSH Local Build
+                  PISCES
                 </span>
                 <span
                   class="buildVersion"
@@ -469,6 +459,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
         </span>
       </button>
       <button
+        aria-expanded="true"
         aria-label="Collapse sidebar"
         class="iconButton toggle"
         data-sidebar-toggle="true"
@@ -535,10 +526,6 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
           />
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        class="scrollFade"
-      />
     </div>
     <div
       class="footArea"
@@ -622,7 +609,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
                 <span
                   class="localBuildTitle"
                 >
-                  DSH 本地构建
+                  PISCES
                 </span>
                 <span
                   class="buildVersion"
@@ -635,6 +622,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
         </span>
       </button>
       <button
+        aria-expanded="true"
         aria-label="收起侧边栏"
         class="iconButton toggle"
         data-sidebar-toggle="true"
@@ -701,10 +689,6 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
           />
         </div>
       </div>
-      <span
-        aria-hidden="true"
-        class="scrollFade"
-      />
     </div>
     <div
       class="footArea"

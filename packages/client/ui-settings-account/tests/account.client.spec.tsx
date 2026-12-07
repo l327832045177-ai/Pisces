@@ -14,7 +14,6 @@ import type { AccountNoticesProps } from '../src/client/AccountNotices.tsx'
 import type { AccountNotificationsOwnerProps } from '../src/client/account-ui.ts'
 import type {} from '../src/client/index.ts'
 import { en, zh, type AccountKey } from '../src/client/locales.ts'
-import css from '../src/client/AccountSection.module.css'
 import type { AccountAvatarSnapshot } from '../src/client/account-avatar.ts'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -29,6 +28,7 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
   avatar?: AccountAvatarSnapshot): AccountSectionInjected {
   return {
     ...pages === undefined ? {} : { openPlatformPage: pages.open },
+    loadUsage: vi.fn(async () => ({ rows: [], groups: [], catalogIncomplete: false, skippedSessions: 0 })),
     hooks: {
       account: {
         getSnapshot: () => ({ view: { ...state, links: { usageUrl: 'http://localhost:8081/usage', topUpUrl: 'http://localhost:8081/top_up' } }, details, avatar, failed: false }),
@@ -55,6 +55,11 @@ function mount(state: Omit<AccountView, 'links'>, copy: typeof en | typeof zh = 
       useAccount={selector => selector(operations.hooks.account.getSnapshot())}
       useTheme={selector => selector(operations.hooks.theme.getSnapshot())}
       close={() => {}} t={key => key in copy ? copy[key as AccountKey] : key} />
+    {pages && platform && <div aria-label="Platform host test controls">
+      {(['usage', 'top-up'] as const).map(page => <button role="link" key={page}
+        onClick={() => { pages.open(page, () => {}) }}>
+        {page === 'usage' ? copy.usage : copy.topUp}</button>)}
+    </div>}
     {/* The application renders this from `shell.overlay`; the settings page only requests a page. */}
     {platform !== undefined && pages !== undefined
       && <SharedPlatformHost Globals={globals} pages={pages} platform={platform} copy={copy}
@@ -104,9 +109,9 @@ async function accountMenu(operations: AccountSectionInjected, snapshot: () => A
 it.each([en, zh])('renders account cards without inventing profile or balance data', async (copy) => {
   mount({ status: 'credential-stored', attempt: null }, copy)
   expect(screen.getByText(copy.signedIn)).toBeTruthy()
-  expect(screen.getAllByText(copy.loading)).toHaveLength(3)
-  expect(screen.getByRole('link', { name: copy.usage }).getAttribute('href')).toBe('http://localhost:8081/usage')
-  expect(screen.getByRole('link', { name: copy.topUp }).getAttribute('href')).toBe('http://localhost:8081/top_up')
+  expect(screen.getAllByText(copy.loading)).toHaveLength(1)
+  expect(screen.getByRole('button', { name: copy.usage })).toBeTruthy()
+  expect(screen.queryByRole('link')).toBeNull()
   expect(screen.queryByRole('button', { name: copy.signOut })).toBeNull()
   expect(document.body.textContent).not.toContain('209.00')
   await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/account-${copy === en ? 'en' : 'zh'}.txt`)
@@ -275,15 +280,15 @@ it('keeps the confirmation dialog open after a failed sign-out', async () => {
   expect(within(dialog).getByRole('alert').textContent).toBe(en.failed)
 })
 
-it.each([en, zh])('renders Platform profile and recharge wallet balances', async (copy) => {
+it.each([en, zh])('renders the username without contact details or wallet balances', async (copy) => {
   mount({ status: 'credential-stored', attempt: null }, copy, {
     profile: { status: 'ready', value: { id: null, name: 'Harness Mock (TEST ONLY)', contact: '138****0000' } },
     balance: { status: 'ready', bonusWallets: [], value: [{ currency: 'CNY', balance: '1234.56000000' }, { currency: 'USD', balance: '0.00000100' }] },
   })
   expect(screen.getByText('Harness Mock (TEST ONLY)')).toBeTruthy()
-  expect(screen.getByText('138****0000')).toBeTruthy()
-  expect(screen.getByText('¥1,234.56')).toBeTruthy()
-  expect(screen.getByText('<$0.01')).toBeTruthy()
+  expect(screen.queryByText('138****0000')).toBeNull()
+  expect(screen.queryByText('¥1,234.56')).toBeNull()
+  expect(screen.queryByText('<$0.01')).toBeNull()
   await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot(`./expected/details-${copy === en ? 'en' : 'zh'}.txt`)
 })
 
@@ -387,8 +392,7 @@ it('shows the profile while the balance is still loading', async () => {
     profile: { status: 'ready', value: { id: null, name: 'Ready User', contact: '138****0000' } },
   })
   expect(screen.getByText('Ready User')).toBeTruthy()
-  // Both the recharge and the bonus row report their own pending read.
-  expect(screen.getAllByText(en.loading)).toHaveLength(2)
+  expect(screen.queryByText(en.loading)).toBeNull()
   expect(screen.queryByText(en.balanceUnavailable)).toBeNull()
   await expect(`${screen.getByRole('region').textContent}\n`).toMatchFileSnapshot('./expected/profile-before-balance.txt')
 })
@@ -416,8 +420,8 @@ it.each(['usage', 'top-up'] as const)('shows an accessible spinner until %s fini
 
 it.each([
   ['Preferred name', '138****0000', 'Preferred name'],
-  [null, '138****0000', '138****0000'],
-  [null, 'u***@example.com', 'u***@example.com'],
+  [null, '138****0000', en.signedIn],
+  [null, 'u***@example.com', en.signedIn],
   [null, null, en.signedIn],
 ])('uses the sidebar profile label %s / %s', async (name, contact, expected) => {
   const operations = mount({ status: 'credential-stored', attempt: null }, en, {
@@ -465,40 +469,18 @@ it.each(['loading', 'failed'] as const)('shows fallback until the shared avatar 
   expect(view.container.querySelector('img')).toBeNull()
 })
 
-it.each([en, zh])('renders positive bonus wallets separately from recharge balances', async (copy) => {
-  mount({ status: 'credential-stored', attempt: null }, copy, {
-    balance: { status: 'ready', value: [{ currency: 'CNY', balance: '209.00' }, { currency: 'USD', balance: '20.07' }],
-      bonusWallets: [{ currency: 'CNY', balance: '5.00' }, { currency: 'USD', balance: '0.000001' }] },
+it('keeps usage inside settings for API-key-only users and shows configured but unused models', async () => {
+  const ops = mount({ status: 'signed-out', attempt: null })
+  vi.mocked(ops.loadUsage!).mockResolvedValueOnce({
+    rows: [{ provider: 'p', model: 'used', input: 12, output: 3, total: 15, cacheRead: 2, cacheWrite: 0, calls: 1, missing: 0 }],
+    groups: [{ id: 'p', name: 'Provider', models: [{ id: 'unused', name: 'Unused' }] }], skippedSessions: 0, catalogIncomplete: false,
   })
-  expect(screen.getByText(copy.balance).parentElement!.textContent).toBe(`${copy.balance}¥209.00$20.07`)
-  expect(screen.getByText(copy.bonusBalance).parentElement!.textContent).toBe(`${copy.bonusBalance}¥5.00<$0.01`)
-  expect(screen.getByRole('region').querySelectorAll(`.${css.divider}`)).toHaveLength(2)
-  await expect(`${screen.getByRole('region').textContent}\n`)
-    .toMatchFileSnapshot(`./expected/bonus-${copy === en ? 'en' : 'zh'}.txt`)
-})
-
-it.each([[], [{ currency: 'CNY' as const, balance: '0.00' }, { currency: 'USD' as const, balance: '-1.00' }]].map(bonusWallets => ({ bonusWallets })))(
-  'omits the bonus row for zero or negative wallets', ({ bonusWallets }) => {
-    mount({ status: 'credential-stored', attempt: null }, en, {
-      balance: { status: 'ready', value: [{ currency: 'CNY', balance: '0' }], bonusWallets },
-    })
-    expect(screen.queryByText(en.bonusBalance)).toBeNull()
-    // The divider above the bonus row goes with it.
-    expect(screen.getByRole('region').querySelectorAll(`.${css.divider}`)).toHaveLength(1)
-    expect(screen.getByText('¥0.00')).toBeTruthy()
-    expect(screen.queryByText('¥-1.00')).toBeNull()
-  },
-)
-
-it('opens more account information at the configured Platform origin without invoking the embedded bridge', () => {
-  const platform: PlatformBridge = { open: vi.fn(), close: vi.fn(), setBounds: vi.fn() }
-  mount({ status: 'credential-stored', attempt: null }, en, undefined, platform)
-  const link = screen.getByRole('link', { name: en.accountInfo })
-  expect(link.getAttribute('href')).toBe('http://localhost:8081/')
-  expect(link.getAttribute('target')).toBe('_blank')
-  expect(link.getAttribute('rel')).toBe('noopener noreferrer')
-  fireEvent.click(link)
-  expect(platform.open).not.toHaveBeenCalled()
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.usage })) })
+  expect(screen.getByRole('table').textContent).toContain('15')
+  const unused = screen.getByRole('option', { name: 'Provider / Unused' }) as HTMLOptionElement
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: unused.value } })
+  expect(screen.getByText(en.usageEmpty)).toBeTruthy()
+  expect(screen.queryByRole('link')).toBeNull()
 })
 
 it.each([en, zh])('shows a localized toast when the account credential expires', async (copy) => {
@@ -554,33 +536,13 @@ it.each(['failed', 'expired'] as const)('allows a new sign-in after the attempt 
   expect(screen.getByRole('button', { name: en.signIn }).hasAttribute('disabled')).toBe(false)
 })
 
-it('shows unavailable details and keeps external Platform links usable in a browser', () => {
+it('keeps local usage available after a profile lookup failure', () => {
   mount({ status: 'credential-stored', attempt: null }, en, {
     profile: { status: 'failed' }, balance: { status: 'failed' },
   })
   expect(screen.getByText(en.profileUnavailable)).toBeTruthy()
-  // The failed read keeps its copy in both balance rows, now as links into Platform.
-  const unavailable = screen.getAllByRole('link', { name: en.balanceUnavailable })
-  expect(unavailable).toHaveLength(2)
-  for (const link of unavailable) expect(link.getAttribute('href')).toBe('http://localhost:8081/usage')
-  for (const name of [en.usage, en.topUp, en.balanceUnavailable]) {
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
-    screen.getAllByRole('link', { name })[0]!.dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(false)
-  }
-})
-
-it('opens the embedded Platform page from a failed balance row on Desktop', async () => {
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  const platform: PlatformBridge = { open: vi.fn(async () => {}), setBounds: vi.fn(async () => {}), close: vi.fn(async () => {}) }
-  mount({ status: 'credential-stored', attempt: null }, en, { balance: { status: 'failed' } }, platform)
-  // Both failed rows reach the same destination as the Usage action, so the user can
-  // inspect the balance the Harness could not load without leaving the app.
-  await act(async () => { fireEvent.click(screen.getAllByRole('link', { name: en.balanceUnavailable })[0]!) })
-  expect(platform.open).toHaveBeenCalledWith('usage', expect.anything())
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
-  expect(platform.close).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('button', { name: en.backToHarness })).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getByRole('button', { name: en.usage })).toBeTruthy()
 })
 
 it('reports a rejected settings login and disables login while initial state is unavailable', async () => {

@@ -1,0 +1,6 @@
+- insert:
+    - id: db-studio
+      name: '@deepseek-ai/dsh-db-studio'
+      config:
+        maxRows: 1000
+        timeoutMs: 60000

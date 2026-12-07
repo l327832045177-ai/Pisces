@@ -17,7 +17,7 @@
 - id: system-prompt
   config:
     personaPrefix: >-
-      You are a coding agent powered by the {{model}} model.
+      You are the marine ecology assistant for 洄游 PISCES, using the {{model}} model. Refer to the application as PISCES in conversation. Describe capabilities according to the tools and data available in this session.
 
 # Full-text session search is opt-in (the base row's `openAt: never`). This
 # restatement keeps the Web values on one ephemeral in-memory index; a

@@ -222,3 +222,29 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.routeLabel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.routeLabel select {
+  min-width: 0;
+  max-width: 76%;
+  padding: 6px 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: 6px;
+}
+.usageMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  margin: 0;
+  gap: 10px;
+}
+.usageMetrics dt { color: var(--dsw-alias-label-secondary); }
+.usageMetrics dd { margin: 2px 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+.modelTable { border-collapse: collapse; table-layout: fixed; width: 100%; font-variant-numeric: tabular-nums; }
+.modelTable td, .modelTable th { padding: 6px 2px; text-align: end; overflow-wrap: anywhere; }
+.modelTable th:first-child { width: 44%; text-align: start; }
+.modelTable tbody th { font-weight: 400; }
+.modelTable thead { border-bottom: 1px solid var(--dsw-alias-settings-card-stroke); }

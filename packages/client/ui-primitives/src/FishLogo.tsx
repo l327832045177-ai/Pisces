@@ -1,4 +1,29 @@
+import { useId } from 'react'
 import type { IconProps } from './icons/props.ts'
+
+/** Paired PISCES fish with inward-facing fins and eye cutouts in a 64-unit square, filled with the evenodd rule. */
+export const PISCES_MARK_PATH = [
+  'M 5 32 C 7 16 19 6 34 6 C 44 6 52 11 56 18 C 57 20 56 21 54 21 C 46 23 40 22 35 19 Q 32 23 26 25 Q 28 20 29 16 C 25 14 22 15 19 17 C 16 19 14 22 13 25 L 20 26 L 11 31 L 5 39 Z',
+  'M 59 32 C 57 48 45 58 30 58 C 20 58 12 53 8 46 C 7 44 8 43 10 43 C 18 41 24 42 29 45 Q 32 41 38 39 Q 36 44 35 48 C 39 50 42 49 45 47 C 48 45 50 42 51 39 L 44 38 L 53 33 L 59 25 Z',
+  'M 49 16 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0 Z M 12 48 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0 Z',
+].join(' ')
+
+/** The shared PISCES mark inherits its white ink from the dark application theme. */
+export function PiscesMarkShape() {
+  const gradient = useId()
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradient} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0" stopColor="#149ED4" />
+          <stop offset=".52" stopColor="#147BCC" />
+          <stop offset="1" stopColor="#2457BF" />
+        </linearGradient>
+      </defs>
+      <path fill={`var(--pisces-mark-ink, url(#${gradient}))`} fillRule="evenodd" d={PISCES_MARK_PATH} />
+    </>
+  )
+}
 
 /** Native viewBox of {@link FISH_LOGO_PATH} (width and height in user units). */
 export const FISH_LOGO_VIEWBOX = { width: 23.16, height: 17.04 }

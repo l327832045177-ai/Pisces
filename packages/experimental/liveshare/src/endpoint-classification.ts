@@ -120,6 +120,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'session/create': 'owner-only', // owner creates a Session
   'session/initializeDefaultModel': 'owner-only', // owner initializes a Session default model
   'session/openWorkspacePath': 'owner-only', // owner opens a Workspace path
+  'session/modelUsage': 'owner-only', // local usage aggregates span multiple sessions
   'session/search': 'owner-only', // owner searches across Sessions
   'session/selectModel': 'owner-only', // owner selects a Session model
   'session/updateQueue': 'owner-only', // owner edits queued input
@@ -162,6 +163,13 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'workspaceFiles/readBytes': 'owner-only', // absolute paths reach files outside the Workspace, so no share offers it
   'workspaceFiles/search': 'owner-only', // owner Workspace file access
   'workspaceFiles/stat': 'owner-only', // absolute paths reach files outside the Workspace, so no share offers it
+  'piscesEcology/bind': 'owner-only', // owner selects a local ecology project and replaces its MCP process
+  'piscesEcology/configureAssessment': 'owner-only', // changes project-owned rules and restarts its MCP
+  'piscesEcology/createProject': 'owner-only', // writes a project skeleton on the owner's filesystem
+  'piscesEcology/importPhase': 'owner-only', // imports or replaces project material
+  'piscesEcology/previewAsset': 'owner-only', // local source files can contain private project evidence
+  'piscesEcology/snapshot': 'owner-only', // project facts may contain local assessment evidence
+  'piscesEcology/status': 'owner-only', // project paths and process state remain local to the owner
   'pluginManager/cancelInstall': 'owner-only', // owner plugin management
   'pluginManager/inspect': 'owner-only', // owner plugin management
   'pluginManager/installBundle': 'owner-only', // owner plugin management

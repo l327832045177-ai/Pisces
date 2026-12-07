@@ -12,6 +12,7 @@
    unportaled Conversation popovers still rise above AppFrame chrome that floats over the column. */
 .root[data-phase='hero'] {
   isolation: isolate;
+  background: var(--pisces-water, var(--dsw-alias-bg-base));
 }
 
 /* 76px with its rule: the height of the Sidebar's tab strip and header row

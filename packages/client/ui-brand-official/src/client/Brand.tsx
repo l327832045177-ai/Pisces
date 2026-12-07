@@ -1,26 +1,23 @@
+import { PiscesMarkShape } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 
 /**
- * Render the Pisces mark with the presentation requested by its host surface.
+ * Render the PISCES mark with the presentation requested by its host surface.
  * @param props - Host-supplied mark presentation.
- * @returns the Pisces zodiac glyph.
+ * @returns the PISCES zodiac glyph.
  */
 export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
   const edge = Number(size) > 0 ? Number(size) : 24
   return (
-    <svg width={edge} height={edge} viewBox="0 0 40 40" role="img" aria-label="Pisces">
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3">
-        <path d="M 3 20 L 37 20" />
-        <path d="M 13 5 A 7.4 7.4 0 0 0 13 24" />
-        <path d="M 27 16 A 7.4 7.4 0 0 1 27 35" />
-      </g>
+    <svg width={edge} height={edge} viewBox="0 0 64 64" role="img" aria-label="PISCES">
+      <PiscesMarkShape />
     </svg>
   )
 }
 
 /**
- * Render the Pisces wordmark without its independently slotted mark.
- * @returns the Pisces name wordmark.
+ * Render the PISCES wordmark without its independently slotted mark.
+ * @returns the PISCES name wordmark.
  */
 export function OfficialBrandName() {
   return (
@@ -33,7 +30,7 @@ export function OfficialBrandName() {
         lineHeight: 1,
       }}
     >
-      Pisces
+      PISCES
     </span>
   )
 }

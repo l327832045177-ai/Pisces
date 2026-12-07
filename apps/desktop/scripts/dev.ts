@@ -12,6 +12,7 @@ import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
 import { prepareDevelopmentState } from './development-state.ts'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
+import { parsePrimaryRuntime, workspaceDependencyPaths } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -91,7 +92,7 @@ async function launchElectron(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { 'skip-build': { type: 'boolean', default: false } } })
+  const { values } = parseArgs({ options: { 'skip-build': { type: 'boolean', default: false }, 'reuse-runtime': { type: 'boolean', default: false } } })
   if (!values['skip-build']) {
     await runPackageScript('build:artifacts', REPOSITORY_ROOT)
     await runPackageScript('build', APP_ROOT)
@@ -120,8 +121,20 @@ async function main(): Promise<void> {
     release,
     target: resolveDesktopBuildTarget(),
   })
-  await preparePrimaryRuntime()
+  if (!values['reuse-runtime'] || !hasPreparedRuntime(version, pnpmVersion)) await preparePrimaryRuntime()
   await launchElectron()
+}
+
+/** An interactive launch can reuse the matching installed desktop payload. */
+function hasPreparedRuntime(version: string, pnpmVersion: string): boolean {
+  const root = developmentRuntimeDirectory()
+  try {
+    const manifest = parsePrimaryRuntime(JSON.parse(readFileSync(join(root, 'runtime.json'), 'utf8')))
+    const paths = workspaceDependencyPaths(root, manifest)
+    return manifest.desktopVersion === version && manifest.platform === process.platform && manifest.arch === process.arch
+      && manifest.pnpm === pnpmVersion && !!paths.node && !!paths.pnpm
+      && [paths.python, paths.node, paths.pnpm].every(file => existsSync(file))
+  } catch { return false }
 }
 
 await main().catch((error: unknown) => {

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "DSH habilidade de distintivo",
-    "description": "Permita que os agentes adicionem um selo “powered by dsh” a documentos, pull requests e outros resultados.",
+    "title": "PISCES habilidade de distintivo",
+    "description": "Adicione um selo de crédito ao framework de origem.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -44,11 +44,10 @@ export function accountView(value: unknown): AccountView {
   }
 }
 
-/** Only HTTP loopback or HTTPS destinations can leave the native app. */
+/** Only HTTP or HTTPS destinations without embedded credentials can leave the native app. */
 function validateBrowserDestination(value: string): void {
   const url = new URL(value)
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  if (url.username || url.password || !(url.protocol === 'https:' || (loopback && url.protocol === 'http:'))) {
+  if (url.username || url.password || !(url.protocol === 'https:' || url.protocol === 'http:')) {
     throw new Error('desktop account: invalid browser destination')
   }
 }

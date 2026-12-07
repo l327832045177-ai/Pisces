@@ -3,6 +3,7 @@ import type { ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/typ
 
 import { randomUUID } from 'node:crypto'
 import { desktopAccountBackend, type DesktopAccountBackend } from './account-backend.ts'
+import { desktopClientMetadata } from './client-metadata.ts'
 
 /** Metadata needed before the native entry or workspace becomes visible. */
 export interface WelcomeState {
@@ -23,6 +24,8 @@ export interface DesktopWelcomeBackend {
   report(event: ProductEvent): Promise<void>
   /** @returns Configured-key presence and the shared language and theme preferences, without credential values. */
   read(): Promise<WelcomeState>
+  /** @returns Live online validation of the stored account token against the PISCES auth server. */
+  verifySession(locale: string): Promise<boolean>
   /** @returns The saved UI language without account or provider requests. */
   readLocalePreference(): Promise<string | null>
   /**
@@ -60,11 +63,19 @@ export function connectDesktopWelcome(
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ type: 'client-request', rpcId, method, payload: { args: request.args } }),
     })
-    if (!response.ok) throw new Error('desktop welcome: Web request failed')
+    if (!response.ok) throw new Error(`desktop welcome: Web request failed (${method}, HTTP ${response.status})`)
     const envelope: unknown = await response.json()
     if (!record(envelope) || envelope.type !== 'server-response' || envelope.rpcId !== rpcId
       || !record(envelope.result) || envelope.result.ok !== true) {
-      throw new Error('desktop welcome: Web RPC failed')
+      // Remote messages/details may contain credentials. Only expose known protocol codes.
+      const error = record(envelope) && record(envelope.result) && record(envelope.result.error)
+        ? envelope.result.error : undefined
+      const code = error?.code
+      const safeCode = typeof code === 'string' && [
+        'gateway/bad-request', 'gateway/internal', 'gateway/not-found', 'gateway/unavailable',
+        'gateway/forbidden', 'gateway/unauthorized',
+      ].includes(code) ? code : 'invalid-or-rejected-response'
+      throw new Error(`desktop welcome: Web RPC failed (${method}, ${safeCode})`)
     }
     return envelope.result.value
   }
@@ -121,17 +132,45 @@ export function connectDesktopWelcome(
       Object.assign(states, batch)
     }
     if (ref !== undefined && !record(states[ref])) throw new Error('desktop welcome: missing credential metadata')
+    const savedLocale = localePreference(namespaces)
+    const hasStoredCredential = (await account.state()).status === 'credential-stored'
+    let onlineVerified = false
+    if (hasStoredCredential) {
+      try {
+        const profile = await invoke({
+          namespace: 'account',
+          method: 'getProfile',
+          args: { client: desktopClientMetadata(savedLocale ?? 'zh-CN') },
+        }, AbortSignal.timeout(8_000))
+        onlineVerified = record(profile) && profile.status === 'ready'
+      } catch {
+        onlineVerified = false
+      }
+    }
     return {
-      loggedIn: (await account.state()).status === 'credential-stored',
+      loggedIn: onlineVerified,
       hasApiKey: Object.values(states).some(value => record(value) && value.configured === true),
       writable: ref !== undefined && record(states[ref]) && states[ref].writable === true,
-      localePreference: localePreference(namespaces),
+      localePreference: savedLocale,
       themePreference: themePreference(namespaces),
     }
   }
   return {
     account,
     read,
+    async verifySession(locale: string) {
+      if ((await account.state()).status !== 'credential-stored') return false
+      try {
+        const profile = await invoke({
+          namespace: 'account',
+          method: 'getProfile',
+          args: { client: desktopClientMetadata(locale) },
+        }, AbortSignal.timeout(8_000))
+        return record(profile) && profile.status === 'ready'
+      } catch {
+        return false
+      }
+    },
     async analyticsEnabled() {
       const enabled = await invoke({ namespace: 'productAnalytics', method: 'enabled', args: {} }, AbortSignal.timeout(1000))
       if (typeof enabled !== 'boolean') throw new Error('desktop analytics: invalid collection policy')

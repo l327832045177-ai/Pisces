@@ -136,7 +136,18 @@ export class DeepSeekAccount extends TypertRemoteService {
   /** @param ctx - Host with authorization and credentials services. @param config - deployment options. */
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'deepseekAccount', { namespace: 'account' })
-    const resolved = Config(config)
+    const envOrigin = process.env.PISCES_AUTH_ORIGIN?.trim()
+    const effectiveConfig: Config = envOrigin && config.platformOrigin === undefined
+      ? {
+        ...config,
+        platformOrigin: envOrigin,
+        harnessOrigin: config.harnessOrigin ?? envOrigin,
+        inferenceOrigin: config.inferenceOrigin ?? envOrigin,
+        allowLoopbackHttp: config.allowLoopbackHttp ?? true,
+        rewriteBrowserOrigin: config.rewriteBrowserOrigin ?? true,
+      }
+      : config
+    const resolved = Config(effectiveConfig)
     this.embeddedPageDist = resolved.embeddedPageDist
     this.origin = platformOrigin(resolved.platformOrigin, resolved.allowLoopbackHttp, 'platformOrigin')
     this.harnessOrigin = platformOrigin(resolved.harnessOrigin, resolved.allowLoopbackHttp, 'harnessOrigin')

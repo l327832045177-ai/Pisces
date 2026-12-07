@@ -89,6 +89,9 @@
       "path": "../settings-controller"
     },
     {
+      "path": "../pisces-ecology"
+    },
+    {
       "path": "../workspace-controller/tsconfig.client.json"
     },
     {

@@ -1,0 +1,9 @@
+# Product settings shared by the Pisces desktop host and Web development profile.
+- id: deepseek-account
+  config:
+    platformOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'http://127.0.0.1:8787'"
+    harnessOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'http://127.0.0.1:8787'"
+    inferenceOrigin: !!js "process.env.PISCES_AUTH_ORIGIN || 'http://127.0.0.1:8787'"
+    allowLoopbackHttp: true
+    rewriteBrowserOrigin: true
+    desktopPlatform: !!js "ctx.get('profileContext')?.name === 'desktop' && ['darwin', 'win32'].includes(process.platform) ? process.platform : null"

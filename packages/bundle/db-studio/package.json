@@ -1,0 +1,50 @@
+{
+  "name": "@deepseek-ai/dsh-db-studio",
+  "description": "PISCES built-in read-only database studio workbench and agent SQL tools",
+  "version": "0.2.2-rc.5",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./host-entry.js",
+  "types": "./lib/types/index.d.ts",
+  "exports": {
+    ".": "./host-entry.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "host-entry.js",
+    "client.js",
+    "cordis.patch.yml",
+    "host",
+    "locale/*.json",
+    "README.md",
+    "icon.svg",
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "dependencies": {
+    "dmdb": "1.0.52452",
+    "exceljs": "4.4.0",
+    "mysql2": "3.24.6",
+    "pg": "8.23.1"
+  }
+}

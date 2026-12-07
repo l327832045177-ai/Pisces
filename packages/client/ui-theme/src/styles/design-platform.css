@@ -522,6 +522,7 @@ html {
    Only surfaces, interaction tints and the accent family are remapped; text and
    semantic state tokens keep their own contrast rules. */
 body[data-ds-dark-theme] {
+  --pisces-mark-ink: #ffffff;
   --dsw-alias-bg-base: #061a2b;
   --dsw-alias-bg-overlay: #0b2c45;
   --dsw-alias-bg-module-platform: #0d3350;
@@ -545,4 +546,30 @@ body:not([data-ds-dark-theme]) {
   --dsw-alias-border-selected: #0ea5e9;
   --dsw-alias-link: #0284c7;
   --dsw-alias-state-business-primary: #0ea5e9;
+}
+/* Water and etched glass share their inks across the workspace and its chrome. */
+body:not([data-ds-dark-theme]) {
+  --pisces-water: linear-gradient(154deg, #fdfdf9 0%, #f7faf9 47%, #eaf3f6 100%);
+  --pisces-sidebar-glass: linear-gradient(150deg, #ffffffeb, #ffffffc9 51%, #f6ffffce);
+  --pisces-glass: linear-gradient(132deg, #ffffffc9, #ffffff9c 56%, #faffffc2);
+  --pisces-glass-edge: #a3bcc15e;
+  --pisces-glass-shadow: inset 0 1px 1px #ffffffed, 0 1px 3px #48687910, 0 12px 36px -14px #48687936;
+
+  --pisces-editor-hint: #536d7a;
+  --dsw-alias-label-primary: #173849;
+  --dsw-alias-link: #17627e;
+  --dsw-specific-sidebar-fill: #f1f7f9;
+}
+body[data-ds-dark-theme] {
+  --dsw-specific-sidebar-fill: #123140;
+  --pisces-water: radial-gradient(ellipse at 92% 8%, #164357 0%, transparent 52%),
+    radial-gradient(ellipse at 58% 98%, #0a3844 0%, transparent 57%),
+    linear-gradient(140deg, #102d3b, #0c202e 55%, #102e3d);
+  --pisces-sidebar-glass: linear-gradient(152deg, #173643dc, #102c3dcc 52%, #113e46c9);
+  --pisces-glass: linear-gradient(140deg, #264757d9, #17323fc7 64%, #23434fce);
+  --pisces-glass-edge: #a5e3ed41;
+  --pisces-glass-shadow: inset 0 1px 1px #bceaf22f, 0 0 0 1px #91c7d026, 0 16px 44px -16px #010d17af;
+
+  --pisces-editor-hint: #adc6cf;
+  --pisces-focus: #94daec;
 }

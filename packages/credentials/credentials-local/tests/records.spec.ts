@@ -2,7 +2,7 @@
 // presence rather than content answers "configured", and every write goes
 // through one serialized read-modify-write so a rotating credential cannot be
 // lost between processes.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -76,6 +76,24 @@ describe('credential keys', () => {
 })
 
 describe('record storage', () => {
+  it.each(['db-studio:123', 'db-studio/123', 'db-studio/a/b'])('refuses an unbranded JS write without changing the store: %s', async (invalidKey) => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    const ctx = await boot({ path, watch: false })
+    await put(ctx, CODEX, { kind: 'api-key', key: 'preserved-secret' })
+    const before = await readFile(path, 'utf8')
+    const updates = recordUpdates(ctx)
+    const mutate = vi.fn(async () => ({ kind: 'api-key', key: 'must-not-be-written' }))
+    // Reflect calls the public method as an untyped JavaScript plugin does.
+    await expect(Reflect.apply(ctx.credentials.modifyRecord, ctx.credentials, [invalidKey, mutate])).rejects.toThrow(TypeError)
+    await expect(Reflect.apply(ctx.credentials.deleteRecord, ctx.credentials, [invalidKey])).rejects.toThrow(TypeError)
+    expect(mutate).not.toHaveBeenCalled()
+    expect(updates).toEqual([])
+    expect(await readFile(path, 'utf8')).toBe(before)
+    const restarted = await boot({ path, watch: false })
+    expect(await restarted.credentials.readRecord(CODEX)).toEqual({ kind: 'api-key', key: 'preserved-secret' })
+  })
+
   it('returns a grant payload exactly as its owner wrote it', async () => {
     const dir = await tempDir()
     const ctx = await boot({ path: join(dir, '.credentials.yaml'), watch: false })

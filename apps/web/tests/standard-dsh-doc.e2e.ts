@@ -4,10 +4,39 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
+import { assembleContextFor } from '@deepseek-ai/dsh-agent'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { assertFixtureInventory, fixtureUserPrompts, launchWebScaffold } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/standard-dsh-doc/session.v4.jsonl', import.meta.url))
+
+it('introduces PISCES consistently in the default persona, runtime context, and skill catalog', async () => {
+  const scaffold = await launchWebScaffold()
+  try {
+    const handle = await scaffold.ctx.agents.create({
+      sessionId: brandString<SessionId>('pisces-greeting'),
+      agentOptions: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
+      meta: { cwd: scaffold.workspaceCwd, agentPreset: 'standard' },
+      setup: ctx => scaffold.ctx.agentPresets.mount(ctx, 'standard').then(() => undefined),
+    })
+    try {
+      const assembly = await scaffold.ctx.systemPrompt.assemble(assembleContextFor(handle.agent))
+      const skills = await scaffold.ctx.skills.list({ cwd: scaffold.workspaceCwd, scope: handle.agent })
+      const prompt = renderPrompt(assembly)
+      expect(prompt).toContain('marine ecology assistant for 洄游 PISCES')
+      expect(skills.find(skill => skill.name === 'dsh-doc')?.description).toContain('PISCES')
+      const descriptions = [prompt, ...assembly.contexts.map(row => row.text), ...skills.map(skill => skill.description)]
+      expect(descriptions.join('\n')).not.toMatch(/DeepSeek Harness|\bDSH\b(?![-_])/u)
+    } finally {
+      await handle.dispose()
+    }
+  } finally {
+    await scaffold.close()
+  }
+})
 
 it('lists dsh-doc once without loading instructions or calling tools for an ordinary task', async () => {
   const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, compareReplaySession: true, paceMs: 10 })

@@ -117,7 +117,7 @@ describe('sidebar shell snapshots', () => {
     try {
       const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
       expect(slot.container).toMatchSnapshot('windows expanded')
-      slot.update({ collapsed: true, width: 0, drawer: false })
+      slot.update({ collapsed: true, width: 56, drawer: false })
       expect(slot.view.getAllByRole('button', { name: 'New session' })).toHaveLength(1)
       expect(slot.container).toMatchSnapshot('windows collapsed')
     } finally {
