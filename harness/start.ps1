@@ -55,7 +55,7 @@ function Start-PiscesAuth {
     if (Test-PiscesAuth $configuredOrigin) { return }
     $authDir = Join-Path (Split-Path -Parent $DshRoot) 'pisces-auth'
     if (-not (Test-Path -LiteralPath (Join-Path $authDir 'server.mjs') -PathType Leaf)) {
-        throw "Pisces account service is unavailable. Start pisces-auth on $configuredOrigin."
+        $authDir = Join-Path $DshRoot 'pisces-auth'
     }
     $env:PISCES_AUTH_PORT = "$($uri.Port)"
     $auth = Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList 'server.mjs' -WorkingDirectory $authDir -WindowStyle Hidden -PassThru
@@ -85,7 +85,7 @@ try {
             if ($null -ne $ecoagentRoot) { break }
         }
         if ($null -eq $ecoagentRoot) {
-            throw "Cannot discover ecoagent beside dsh-shell or its containing directory. Set PISCES_ECOAGENT_ROOT explicitly."
+            $ecoagentRoot = Get-Item -LiteralPath (Join-Path $DshRoot 'ecoagent')
         }
         $env:PISCES_ECOAGENT_ROOT = $ecoagentRoot.FullName
     }
@@ -108,10 +108,7 @@ try {
                 $_.Directory.Parent.Parent.FullName
             }
         } | Sort-Object -Unique | Sort-Object Length | Select-Object -First 1
-        if (-not $projectRoot) {
-            throw "Cannot discover the sample project. Set PISCES_ECOLOGY_PROJECT_ROOT explicitly."
-        }
-        $env:PISCES_ECOLOGY_PROJECT_ROOT = $projectRoot
+        if ($projectRoot) { $env:PISCES_ECOLOGY_PROJECT_ROOT = $projectRoot }
     }
     if (-not $DumpConfig) { Start-PiscesAuth }
     if (-not $webMode) {

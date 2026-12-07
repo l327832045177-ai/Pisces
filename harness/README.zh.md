@@ -12,9 +12,9 @@ Pisces 是基于 dsh 的海洋生态桌面工作台，包含工作区、会话�
 .\harness\start.ps1
 ```
 
-默认打开 Pisces 的 Electron 桌面窗口，沿用本仓库 apps/desktop/.desktop-dev 中的桌面数据。登录时会弹出 Pisces 桌面登录框，验证成功后自动回到工作台。启动器复用本机 8787 端口上的 Pisces 账号服务，或从仓库同级的 pisces-auth/server.mjs 启动它。首次部署需要另行提供该服务及用户配置。
+默认打开 Pisces 的 Electron 桌面窗口，沿用本仓库 apps/desktop/.desktop-dev 中的桌面数据。登录时会弹出 Pisces 桌面登录框，验证成功后自动回到工作台。启动器复用本机 8787 端口上的 Pisces 账号服务，或启动仓库同级的认证服务；若同级服务不存在，则使用[仓库内的认证服务](../pisces-auth/)。首次部署请按说明设置初始管理员密码。
 
-生态评估 MCP 源码和业务项目可以保留在 Harness 目录之外。启动器先在 `dsh-shell` 的同级目录查找含有 `src/ecoagent/mcp_server.py` 的项目，再查找其上层目录的同级项目。若项目位于其他位置或存在多个候选项目，设置 `PISCES_ECOAGENT_ROOT` 指定位置。一起移动 `dsh-shell` 和 `pisces-auth` 时需保持两者同级；桌面和 Web 运行数据仍保存在 `dsh-shell` 内。
+生态评估 MCP 源码和业务项目可以保留在 Harness 目录之外。启动器先在 `dsh-shell` 的同级目录查找含有 `src/ecoagent/mcp_server.py` 的项目，再查找其上层目录的同级项目。查找不到外部引擎时，使用[仓库内的 Python 引擎](../ecoagent/)。若项目位于其他位置或存在多个候选项目，设置 `PISCES_ECOAGENT_ROOT` 指定位置。一起移动 `dsh-shell` 和 `pisces-auth` 时需保持两者同级；桌面和 Web 运行数据仍保存在 `dsh-shell` 内。
 
 ## 插件与运行数据
 

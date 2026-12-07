@@ -1,0 +1,9 @@
+*
+!.gitignore
+!.dockerignore
+!README.md
+!Dockerfile
+!server.mjs
+!store.mjs
+!admin-ui.mjs
+!test-protocol.mjs

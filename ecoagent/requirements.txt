@@ -1,0 +1,5 @@
+mcp==1.30.0
+numpy
+openpyxl
+Pillow
+python-docx
