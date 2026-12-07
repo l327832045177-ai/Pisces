@@ -163,6 +163,8 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'workspaceFiles/readBytes': 'owner-only', // absolute paths reach files outside the Workspace, so no share offers it
   'workspaceFiles/search': 'owner-only', // owner Workspace file access
   'workspaceFiles/stat': 'owner-only', // absolute paths reach files outside the Workspace, so no share offers it
+  'piscesEcology/assessmentForm': 'owner-only',
+  'piscesEcology/saveAssessmentForm': 'owner-only',
   'piscesEcology/bind': 'owner-only', // owner selects a local ecology project and replaces its MCP process
   'piscesEcology/configureAssessment': 'owner-only', // changes project-owned rules and restarts its MCP
   'piscesEcology/createProject': 'owner-only', // writes a project skeleton on the owner's filesystem

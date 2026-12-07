@@ -43,6 +43,26 @@ afterEach(() => {
 })
 
 describe('desktop external plugin profile', () => {
+  it('enables ecology on a fresh or older profile and preserves a later removal', async () => {
+    const { manager } = setup()
+    const bundle = '@deepseek-ai/dsh-pisces-ecology'
+    const path = join(manager.paths.profile, 'package.json')
+    await manager.applyRelease()
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { dsh: { profile: { bundles: string[] } } }
+    expect(manifest.dsh.profile.bundles).toContain(bundle)
+    manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(name => name !== bundle)
+    const withoutEcology = JSON.stringify(manifest)
+
+    writeFileSync(path, withoutEcology)
+    unlinkSync(join(manager.paths.profile, '.pisces-ecology-seeded-v1'))
+    await manager.applyRelease()
+    expect(readFileSync(path, 'utf8')).toContain(bundle)
+
+    writeFileSync(path, withoutEcology)
+    await manager.applyRelease()
+    expect(readFileSync(path, 'utf8')).toBe(withoutEcology)
+  })
+
   it('preserves installed packages, profile state, and the lockfile when preparing a launch', async () => {
     const { manager } = setup()
     await manager.applyRelease()

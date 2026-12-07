@@ -29,6 +29,8 @@ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
 const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
+const ECOLOGY_BUNDLE = '@deepseek-ai/dsh-pisces-ecology'
+const ECOLOGY_SEED_MARKER = '.pisces-ecology-seeded-v1'
 const DEFAULT_DESKTOP_OPTIONAL_BUNDLES = [
   '@deepseek-ai/dsh-db-studio',
   '@deepseek-ai/dsh-forecast-studio',
@@ -180,6 +182,8 @@ function ensureBuiltInDesktopBundles(projectDir: string): void {
   if (!existsSync(manifestPath)) return
   const seedMarkerPath = join(projectDir, DEFAULT_DESKTOP_SEED_MARKER)
   const seeded = existsSync(seedMarkerPath)
+  const ecologyMarker = join(projectDir, ECOLOGY_SEED_MARKER)
+  const seedEcology = !existsSync(ecologyMarker)
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
       dependencies?: Record<string, string>
@@ -206,6 +210,7 @@ function ensureBuiltInDesktopBundles(projectDir: string): void {
         if (!next.includes(defaultBundle)) { next.push(defaultBundle); changed = true }
       }
     }
+    if (seedEcology && !next.includes(ECOLOGY_BUNDLE)) { next.push(ECOLOGY_BUNDLE); changed = true }
     const deduped = [...new Set(next)]
     if (deduped.length !== next.length) changed = true
     if (manifest.dependencies !== undefined) {
@@ -220,6 +225,7 @@ function ensureBuiltInDesktopBundles(projectDir: string): void {
       manifest.dsh.profile.bundles = deduped
       writeJson(manifestPath, manifest)
     }
+    if (seedEcology) writeFileSync(ecologyMarker, '1\n', { mode: 0o600 })
     if (!seeded) {
       writeFileSync(seedMarkerPath, '1\n', { mode: 0o600 })
     }
@@ -229,8 +235,9 @@ function ensureBuiltInDesktopBundles(projectDir: string): void {
 /** Create the first external plugin profile without running a package manager. */
 export function createPluginProfile(projectDir: string): void {
   const existed = existsSync(join(projectDir, 'package.json'))
-  initProfile(projectDir, [...WEB_PROFILE.bundles, ...DEFAULT_DESKTOP_OPTIONAL_BUNDLES])
+  initProfile(projectDir, [...WEB_PROFILE.bundles, ECOLOGY_BUNDLE, ...DEFAULT_DESKTOP_OPTIONAL_BUNDLES])
   if (!existed) {
+    writeFileSync(join(projectDir, ECOLOGY_SEED_MARKER), '1\n', { mode: 0o600 })
     writeFileSync(join(projectDir, DEFAULT_DESKTOP_SEED_MARKER), '1\n', { mode: 0o600 })
   }
 }

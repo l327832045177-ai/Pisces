@@ -456,6 +456,9 @@ importers:
       '@deepseek-ai/dsh-personalized-recommendations':
         specifier: workspace:*
         version: link:../../packages/experimental/personalized-recommendations
+      '@deepseek-ai/dsh-pisces-ecology':
+        specifier: workspace:*
+        version: link:../../packages/bundle/pisces-ecology
       '@deepseek-ai/dsh-plan-mode':
         specifier: workspace:*
         version: link:../../packages/plan/plan-mode

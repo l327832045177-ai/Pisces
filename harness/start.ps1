@@ -12,10 +12,7 @@ if (-not $DshRoot) {
     $DshRoot = Split-Path -Parent $PSScriptRoot
 }
 $cli = Join-Path $DshRoot 'apps\cli\lib\bin.js'
-if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) {
-    throw "Missing built dsh CLI at $cli. Run pnpm install and pnpm run build in dsh-shell."
-}
-$cli = (Resolve-Path -LiteralPath $cli).Path
+. (Join-Path $PSScriptRoot 'setup.ps1')
 $productPatch = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'pisces.patch.yml')).Path
 $webProductPatch = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'pisces.web.patch.yml')).Path
 $webMode = $Web -or $DumpConfig -or $NoOpen -or $PSBoundParameters.ContainsKey('Port')
@@ -53,12 +50,22 @@ function Start-PiscesAuth {
         return
     }
     if (Test-PiscesAuth $configuredOrigin) { return }
-    $authDir = Join-Path (Split-Path -Parent $DshRoot) 'pisces-auth'
-    if (-not (Test-Path -LiteralPath (Join-Path $authDir 'server.mjs') -PathType Leaf)) {
-        $authDir = Join-Path $DshRoot 'pisces-auth'
-    }
+    $authDir = Join-Path $DshRoot 'pisces-auth'
+    $env:PISCES_AUTH_HOST = $uri.DnsSafeHost
     $env:PISCES_AUTH_PORT = "$($uri.Port)"
-    $auth = Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList 'server.mjs' -WorkingDirectory $authDir -WindowStyle Hidden -PassThru
+    if (-not (Test-Path (Join-Path $authDir 'data/store.json')) -and -not (Test-Path (Join-Path $authDir 'users.json'))) {
+        if (-not $initialPassword) {
+            $secure = Read-Host 'Choose a password for the new local Pisces admin account' -AsSecureString
+            $initialPassword = [System.Net.NetworkCredential]::new('', $secure).Password
+            if (-not $initialPassword) { throw 'An initial admin password is required.' }
+        }
+        $env:PISCES_INITIAL_ADMIN_PASSWORD = $initialPassword
+    }
+    try {
+        $auth = Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList 'server.mjs' -WorkingDirectory $authDir -WindowStyle Hidden -PassThru
+    } finally {
+        Remove-Item Env:PISCES_INITIAL_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    }
     for ($i = 0; $i -lt 30; $i++) {
         if (Test-PiscesAuth $configuredOrigin) { return }
         if ($auth.HasExited) { break }
@@ -69,47 +76,19 @@ function Start-PiscesAuth {
 
 $DshRoot = (Resolve-Path -LiteralPath $DshRoot).Path
 $names = 'DSH_HOME', 'DSH_AGENTS_HOME', 'DSH_DESKTOP_USER_DATA_DIR', 'DSH_DESKTOP_OPEN_DEVTOOLS', 'ELECTRON_RUN_AS_NODE', 'PISCES_PROFILE_PATCH',
-    'PISCES_AUTH_PORT', 'PISCES_AUTH_ORIGIN', 'PISCES_AUTH_AUTO_USER', 'PISCES_ECOAGENT_ROOT', 'PISCES_ECOLOGY_PROJECT_ROOT', 'PISCES_ECOLOGY_PYTHON'
+    'PISCES_INITIAL_ADMIN_PASSWORD', 'PISCES_AUTH_HOST', 'NODE_USE_ENV_PROXY', 'PISCES_AUTH_PORT', 'PISCES_AUTH_ORIGIN', 'PISCES_AUTH_AUTO_USER', 'PISCES_ECOAGENT_ROOT', 'PISCES_ECOLOGY_PROJECT_ROOT', 'PISCES_ECOLOGY_PYTHON'
 $saved = @{}
 foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 Push-Location -LiteralPath $DshRoot
 try {
-    if (-not $env:PISCES_ECOAGENT_ROOT) {
-        $workspaceRoot = Split-Path -Parent $DshRoot
-        $searchRoots = @($workspaceRoot, (Split-Path -Parent $workspaceRoot)) | Where-Object { $_ } | Select-Object -Unique
-        $ecoagentRoot = $null
-        foreach ($searchRoot in $searchRoots) {
-            $ecoagentRoot = Get-ChildItem -LiteralPath $searchRoot -Directory | Where-Object {
-                Test-Path -LiteralPath (Join-Path $_.FullName 'src\ecoagent\mcp_server.py') -PathType Leaf
-            } | Select-Object -First 1
-            if ($null -ne $ecoagentRoot) { break }
-        }
-        if ($null -eq $ecoagentRoot) {
-            $ecoagentRoot = Get-Item -LiteralPath (Join-Path $DshRoot 'ecoagent')
-        }
-        $env:PISCES_ECOAGENT_ROOT = $ecoagentRoot.FullName
-    }
+    $initialPassword = $env:PISCES_INITIAL_ADMIN_PASSWORD
+    Remove-Item Env:PISCES_INITIAL_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    if (-not $env:NODE_USE_ENV_PROXY -and ($env:HTTPS_PROXY -or $env:HTTP_PROXY)) { $env:NODE_USE_ENV_PROXY = '1' }
+    if (-not $env:PISCES_ECOAGENT_ROOT) { $env:PISCES_ECOAGENT_ROOT = Join-Path $DshRoot 'ecoagent' }
     if (-not (Test-Path -LiteralPath (Join-Path $env:PISCES_ECOAGENT_ROOT 'src\ecoagent\mcp_server.py') -PathType Leaf)) {
         throw "Missing ecoagent MCP source under PISCES_ECOAGENT_ROOT: $env:PISCES_ECOAGENT_ROOT"
     }
-    if (-not $env:PISCES_ECOLOGY_PYTHON) {
-        # Use the managed interpreter for GUI snapshots and MCP alike; a system
-        # Python earlier on PATH may have incompatible NumPy or MCP extensions.
-        $pythonCandidates = @(
-            (Join-Path $DshRoot 'apps\desktop\.desktop-dev\home\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'),
-            (Join-Path $DshRoot 'apps\desktop\.desktop-build\targets\win-x64\runtime\primary-runtime\dependencies\python\python.exe')
-        )
-        $managedPython = $pythonCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-        if ($managedPython) { $env:PISCES_ECOLOGY_PYTHON = $managedPython }
-    }
-    if (-not $env:PISCES_ECOLOGY_PROJECT_ROOT) {
-        $projectRoot = Get-ChildItem -LiteralPath $env:PISCES_ECOAGENT_ROOT -Recurse -File -Filter '*.geojson' | ForEach-Object {
-            if ($null -ne $_.Directory.Parent -and $null -ne $_.Directory.Parent.Parent) {
-                $_.Directory.Parent.Parent.FullName
-            }
-        } | Sort-Object -Unique | Sort-Object Length | Select-Object -First 1
-        if ($projectRoot) { $env:PISCES_ECOLOGY_PROJECT_ROOT = $projectRoot }
-    }
+    Initialize-PiscesRuntime $DshRoot (-not $webMode) $DumpConfig.IsPresent
     if (-not $DumpConfig) { Start-PiscesAuth }
     if (-not $webMode) {
         $desktopState = Join-Path $DshRoot 'apps\desktop\.desktop-dev'

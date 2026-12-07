@@ -6,25 +6,25 @@ Pisces is a desktop workspace for marine ecology built on dsh, with conversation
 
 ## Start the shell
 
-After cloning, use Node.js 24.9 or later and pnpm 11.28.5 to run `pnpm install` and `pnpm run build` from the repository root. Install Electron once with `pnpm --filter @deepseek-ai/dsh-desktop exec install-electron` if needed. On Windows, double-click `Pisces.cmd` in this directory or run the following command from the repository root.
+On Windows x64 install Git, Node.js 24.9 or later and pnpm 11.28.5. Clone this repository, then double-click `harness/Pisces.cmd` or run this command in the checkout:
 
 ```powershell
-.\harness\start.ps1
+.\harness\Pisces.cmd
 ```
 
-The launcher opens the Pisces Electron window with its existing state under apps/desktop/.desktop-dev. Sign-in opens the Pisces authorization page in a desktop dialog that closes automatically after sign-in. The launcher reuses the local Pisces account service on port 8787 or starts the sibling pisces-auth service, falling back to the [in-repository account service](../pisces-auth/). On a new installation, initialize its administrator password before launch.
+The first launch needs internet access to install locked workspace dependencies, build the application, fetch Electron and the managed Python runtime, and install [the ecology engine](../ecoagent/) dependencies into a checkout-local virtual environment. Later launches reuse these files. After editing source in the same revision, run `pnpm run build` to rebuild.
 
-The ecology MCP source and business projects may stay outside the Harness directory. The launcher searches beside `dsh-shell`, then beside its containing directory, for a project with `src/ecoagent/mcp_server.py`. If neither location contains the engine, it uses the [included Python engine](../ecoagent/). Set `PISCES_ECOAGENT_ROOT` to select another location or disambiguate multiple projects. Moving `dsh-shell` and `pisces-auth` together preserves their relative layout; desktop and Web runtime data remain inside `dsh-shell`.
+The launcher starts the [included account service](../pisces-auth/) on loopback port 8787 or reuses a running Pisces service there. Choose a password for the local `admin` account at first startup. Unattended initialization accepts `PISCES_INITIAL_ADMIN_PASSWORD`. Set `PISCES_AUTH_ORIGIN` to use an existing service. Configure a model API key in Settings to use online inference.
+
+Desktop and Web enable the ecology plugin by default. Open its workbench to create or select a project. Use `PISCES_ECOAGENT_ROOT`, `PISCES_ECOLOGY_PYTHON`, or `PISCES_ECOLOGY_PROJECT_ROOT` to explicitly select a different engine, a prepared interpreter, or a business project.
 
 ## Plugins and runtime data
-
-The Windows launcher uses the managed desktop Python for ecology snapshots and MCP when available, avoiding incompatible system Python installations. Set `PISCES_ECOLOGY_PYTHON` to an explicit interpreter path to override it. Without a managed runtime or override, the plugin uses `python` from PATH.
 
 Desktop uses the desktop profile. For browser development, run `.\harness\start.ps1 -Web` to use the separate marine-ecology profile on port 3086. Both entries load the product configuration in pisces.patch.yml.
 
 | File | Purpose |
 | --- | --- |
-| `home/profiles/marine-ecology/package.json` | Declares the ordered bundles, currently `dsh-base` and `dsh-web-app` |
+| `home/profiles/marine-ecology/package.json` | Declares the ordered bundles, currently `dsh-base`  , `dsh-web-app`, and `dsh-pisces-ecology` |
 | `home/profiles/marine-ecology/cordis.patch.yml` | Web profile plugin and device settings |
 
 Web preview sessions and settings live under home/, with agent configuration under home/agents/.

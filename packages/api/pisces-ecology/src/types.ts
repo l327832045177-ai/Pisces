@@ -179,9 +179,9 @@ export type EcologyAssessmentFieldKind = 'boolean' | 'text' | 'number' | 'number
 /** One evidence locator as edited in the workbench. */
 export interface EcologyEvidenceInput {
   readonly file: string
-  readonly sheet?: string
-  readonly cells?: readonly string[]
-  readonly location?: string
+  readonly sheet?: string | undefined
+  readonly cells?: readonly string[] | undefined
+  readonly location?: string | undefined
 }
 
 /** Value types a form field may carry across the Remote boundary. */

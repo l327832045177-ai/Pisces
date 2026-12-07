@@ -228,20 +228,8 @@ export const Config: s<Config> = s.object({
 })
 
 const moduleDirectory = dirname(fileURLToPath(import.meta.url))
-const ignoredDiscoveryDirectories = new Set(['.git', '.venv', '__pycache__', 'node_modules'])
-
 function isEcoagentRoot(value: string): boolean {
   return existsSync(resolve(value, 'src', 'ecoagent', 'mcp_server.py'))
-}
-
-function childDirectories(value: string): string[] {
-  try {
-    return readdirSync(value, { withFileTypes: true })
-      .filter(entry => entry.isDirectory() && !ignoredDiscoveryDirectories.has(entry.name))
-      .map(entry => resolve(value, entry.name))
-  } catch {
-    return []
-  }
 }
 
 function uniqueDestination(value: string): { path: string; renamed: boolean } {
@@ -340,8 +328,8 @@ export function discoverEcoagentRoot(configured?: string): string {
     for (let depth = 0; depth < 8 && !seen.has(cursor); depth += 1) {
       seen.add(cursor)
       if (!cursor.includes('.asar') && isEcoagentRoot(cursor)) return cursor
-      const sibling = childDirectories(cursor).find(dir => !dir.includes('.asar') && isEcoagentRoot(dir))
-      if (sibling !== undefined) return sibling
+      const included = resolve(cursor, 'ecoagent')
+      if (!cursor.includes('.asar') && isEcoagentRoot(included)) return included
       const parent = dirname(cursor)
       if (parent === cursor) break
       cursor = parent

@@ -47,17 +47,10 @@
 
 环境：Node ≥ 24.9、pnpm 11.28.5（仓库 `packageManager` 固定，低版本会拒绝）。
 
-```powershell
-cd E:\1yuehai\AI\dsh-shell
-pnpm install                                        # 418 个工作区项目
-pnpm run build                                      # 10 道 gate，约 4 分钟
-pnpm --filter @deepseek-ai/dsh-desktop exec install-electron
-```
-
-开发模式（自建壳，独立开发数据目录）：
+从克隆的仓库根目录运行 Windows 启动器，首次启动自动构建并准备生态评价环境：
 
 ```powershell
-pnpm run dev:desktop        # Harness 状态在 apps/desktop/.desktop-dev/home
+.\harness\Pisces.cmd
 ```
 
 打包未签名 Windows 应用目录：
@@ -79,7 +72,7 @@ pnpm exec tsx scripts/package-target.ts win-x64 --dir --unsigned
 
 ## 4. 自建账号体系
 
-`../pisces-auth/` 是一个零依赖的最小认证服务，严格实现桌面端 `@deepseek-ai/dsh-deepseek-account` 期望的 Platform 协议：
+`pisces-auth/` 是一个零依赖的最小认证服务，严格实现桌面端 `@deepseek-ai/dsh-deepseek-account` 期望的 Platform 协议：
 
 ```
 POST /auth-api/v0/dsh/auth_init      -> { authorize_url, authorize_id, expires_in }
@@ -92,13 +85,7 @@ GET  /api/v0/users/get_user_summary  -> 钱包
 GET  /api/v0/users/notifications/*
 ```
 
-启动：
-
-```powershell
-cd E:\1yuehai\AI\pisces-auth
-node server.mjs                     # 127.0.0.1:8787，用户见 users.json
-node test-protocol.mjs              # 协议自检，应输出 PROTOCOL TEST PASSED
-```
+默认由启动器运行本仓库的账号服务并提示设置初始管理员密码。独立部署方法见[账号服务说明](pisces-auth/)。
 
 仓库启动器已通过 harness/pisces.patch.yml 配置账号、通知和授权来源。手工部署的桌面应用也可编辑 `%USERPROFILE%\.pisces\profiles\desktop\cordis.patch.yml`（首次启动后生成）：
 
